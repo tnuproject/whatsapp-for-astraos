@@ -33,6 +33,15 @@ func open(t *testing.T) *Engine {
 	return e
 }
 
+// news1 takes the news that came since the last time.
+func (e *Engine) news1() []M {
+	e.say.Lock()
+	defer e.say.Unlock()
+	n := e.news
+	e.news = nil
+	return n
+}
+
 // ask sends an order as the app does, through JSON and back.
 func ask(t *testing.T, e *Engine, do string, kv ...any) any {
 	t.Helper()
@@ -238,9 +247,9 @@ func TestMessages(t *testing.T) {
 	if c = e.db.chat(chat); c.Unread != 0 {
 		t.Error("still unread:", c.Unread)
 	}
-	e.news = nil
+	e.news1()
 	take("A8", &waE2E.Message{Conversation: proto.String("while I look")})
-	for _, n := range e.news {
+	for _, n := range e.news1() {
 		if n["on"] == "ring" {
 			t.Error("it rings for what is on the screen")
 		}
@@ -249,7 +258,7 @@ func TestMessages(t *testing.T) {
 	take("A9", &waE2E.Message{Conversation: proto.String("ping")})
 	e.db.set("UPDATE messages SET time = ? WHERE id = 'A9'", now())
 	rang := false
-	for _, n := range e.news {
+	for _, n := range e.news1() {
 		rang = rang || n["on"] == "ring"
 	}
 	if !rang {
@@ -289,11 +298,11 @@ func TestGroups(t *testing.T) {
 	}
 	// somebody mentions me although the group is quiet
 	ask(t, e, "mute", "chat", g, "till", -1)
-	e.news = nil
+	e.news1()
 	e.take(e.db, in(g, num(51), "G2", now(), &waE2E.Message{Conversation: proto.String("quiet")}), false)
 	e.take(e.db, in(g, num(51), "G3", now(), &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{Text: proto.String("@393330000001 come"), ContextInfo: &waE2E.ContextInfo{MentionedJID: []string{demoMe}}}}), false)
 	n := 0
-	for _, x := range e.news {
+	for _, x := range e.news1() {
 		if x["on"] == "ring" {
 			n++
 		}
@@ -422,9 +431,19 @@ func TestDemo(t *testing.T) {
 	if len(ask(t, e, "pinned", "chat", num(10)).([]any)) != 1 || len(ask(t, e, "starred").([]any)) != 1 {
 		t.Error("star or pin")
 	}
-	ask(t, e, "forward", "chat", num(10), "ids", []string{"DEMO0002"}, "to", []string{num(12), num(13)})
-	if m := e.db.msgs("WHERE chat = ? ORDER BY n DESC LIMIT 1", num(13)); m[0].Data.Forward != 1 || !m[0].Me {
-		t.Errorf("%+v", m[0])
+	// (what somebody else wrote is marked as passed on, one's own words are not)
+	for _, id := range []string{"DEMO0001", "DEMO0002"} {
+		was, want := e.db.msg(num(10), id), 0
+		if !was.Me {
+			want = 1
+		}
+		ask(t, e, "forward", "chat", num(10), "ids", []string{id}, "to", []string{num(12), num(13)})
+		if m := e.db.msgs("WHERE chat = ? AND me = 1 ORDER BY n DESC LIMIT 1", num(13))[0]; m.Data.Forward != want || m.Text != was.Text {
+			t.Errorf("%s: %+v", id, m)
+		}
+	}
+	if e.db.msg(num(10), "DEMO0001").Me == e.db.msg(num(10), "DEMO0002").Me {
+		t.Error("the demo has only one side")
 	}
 	x := filepath.Join(t.TempDir(), "chat.txt")
 	ask(t, e, "export", "chat", demoGroup, "path", x)

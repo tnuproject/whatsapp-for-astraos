@@ -44,7 +44,6 @@ jobs:
         run: |
           mkdir -p ../build
           gofmt -d . | tee ../build/format.patch | grep '^diff' || true
-      - run: go test -race -timeout 10m ./...
       - name: Build
         run: |
           mkdir -p ../build
@@ -62,3 +61,4 @@ jobs:
         with:
           name: engine
           path: build/
+      - run: go test -race -timeout 10m ./...
