@@ -53,7 +53,7 @@ func remove_(c) { if confirm(t("Delete the chat with “{}”?", plain_(c.name))
 func leave_(c) { if confirm(t("Leave “{}”?", plain_(c.name)), "Only the admins are told. You can come back with an invitation.", yes: "Leave", red: true) { order("leave", [chat: c.id]) } }
 func unfollow(c) { if confirm(t("Unfollow “{}”?", plain_(c.name)), "", yes: "Unfollow", red: true) { if at == c.id { shut() }; order("follow", [chat: c.id, on: false]) } }
 
-component chip(id, name) { let on = filter == id; row { text(name, 12).weight(600).color(on ? .onAccent : .text2) }.padding(11, 5).round(13).background(on ? .accent : .field).press(0.95).onTap { if filter != id { filter = id; room_ = 60; stale = true } } }
+component chip(id, name) { let on = filter == id; row { text(name, 11.5).weight(600).lines(1).color(on ? .onAccent : .text2) }.padding(9, 5).round(13).background(on ? .accent : .field).press(0.95).onTap { if filter != id { filter = id; room_ = 60; stale = true } } }
 /// A row that is not a chat yet: a person, a group in a list.
 component someone(p, sub, w = 40, kind = "person") { row(gap: 11) { face(p.id, p.pic, p.name, p.tint, w, kind); column(gap: 1) { text(plain_(p.name), 13.5).weight(600).lines(1); if sub != "" { small(sub).lines(1) } }.fillWidth() }.padding(9, 7).round(13).hover() }
 
@@ -68,7 +68,7 @@ component side_() { column(gap: 0, align: .fill) {
         row { search($find) { v in find = v; spawn { seek_() } }.id("find").key("escape") { find = ""; found = none } }.padding(12, 0).padding(bottom: 8)
         if found != none { results() }
         else {
-            if tab == "chats" { if filter == "archived" { row(gap: 6) { iconButton("caret-left", tip: "All Chats") { filter = "all"; stale = true }; small("Archived chats stay here also when somebody writes.").fillWidth() }.padding(12, 0).padding(bottom: 6) } else { row(gap: 6) { chip("all", "All"); chip("unread", "Unread"); chip("groups", "Groups"); chip("liked", "Favourites"); gap() }.padding(12, 0).padding(bottom: 8) } }
+            if tab == "chats" { if filter == "archived" { row(gap: 6) { iconButton("caret-left", tip: "All Chats") { filter = "all"; stale = true }; small("Archived chats stay here also when somebody writes.").fillWidth() }.padding(12, 0).padding(bottom: 6) } else { row(gap: 5) { chip("all", "All"); chip("unread", "Unread"); chip("groups", "Groups"); chip("liked", "Favourites"); gap() }.padding(10, 0).padding(bottom: 8) } }
             if chats.empty { nothing(tab == "channels" ? "megaphone-simple" : "chats-circle", tab == "channels" ? "No channels yet" : filter == "unread" ? "All read" : "No chats here", tab == "channels" ? "Follow a channel to see its news here." : "") }
             else { scroll { column(gap: 1, align: .fill) {
                 if tab == "chats" and filter == "all" and counts.archived > 0 { row(gap: 11) { stack { symbol("archive", 19).color(.text2) }.size(46, 30); text("Archived", 13.5).weight(600).fillWidth(); if counts.archivedUnread > 0 { text(counts.archivedUnread, 12).color(.accent).weight(600) } }.padding(9, 4).round(13).hover().onTap { filter = "archived"; room_ = 60; stale = true }.id("archived") }

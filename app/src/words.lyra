@@ -30,7 +30,7 @@ func gist(l) {
 }
 func same(a, b) { let x = date(a); let y = date(b); return x.day == y.day and x.month == y.month and x.year == y.year }
 func dayText(s) { let n = now(); if same(s, n) { return t("Today") }; if same(s, n - 86400) { return t("Yesterday") }; if n - s < 6 * 86400 and s < n { return dayName(date(s).weekday).cap() }; return when(s, as: date(s).year == date(n).year ? "d MMMM" : "d MMMM yyyy") }
-func shortTime(s) { if s == none or s < 1 { return "" }; let n = now(); if same(s, n) { return when(s, as: "time") }; if same(s, n - 86400) { return t("Yesterday") }; if n - s < 6 * 86400 { return dayName(date(s).weekday).slice(0, 3).cap() }; let d = date(s); return d.day.pad(2) + "/" + d.month.pad(2) + "/" + str(d.year).slice(2) }
+func shortTime(s) { if s == none or s < 1 { return "" }; let n = now(); if same(s, n) { return when(s, as: "time") }; if same(s, n - 86400) { return t("Yesterday") }; if n - s < 6 * 86400 { return when(s, as: "E").cap() }; let d = date(s); return d.day.pad(2) + "/" + d.month.pad(2) + "/" + str(d.year).slice(2) }
 func fullTime(s) { return dayText(s) + ", " + when(s, as: "time") }
 /// When somebody was here last.
 func lastSeen(id) {
