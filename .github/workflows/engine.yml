@@ -37,8 +37,13 @@ jobs:
             engine/go.mod
             engine/go.sum
       - run: sudo apt-get install -y --no-install-recommends ffmpeg > /dev/null
+      - name: Every fault at once
+        run: go build -gcflags=-e -o /tmp/engine .
       - run: go vet ./...
-      - run: gofmt -l . | tee /tmp/unformatted
+      - name: The way it is written
+        run: |
+          mkdir -p ../build
+          gofmt -d . | tee ../build/format.patch | grep '^diff' || true
       - run: go test -race -timeout 10m ./...
       - name: Build
         run: |

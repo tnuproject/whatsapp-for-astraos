@@ -104,7 +104,14 @@ func (e *Engine) blocks() {
 	e.db.tx(func(s *Store) error {
 		s.set("UPDATE people SET blocked = 0")
 		for _, i := range l.Items {
-			id := e.canon(i.JID)
+			who := i.PN
+			if who.IsEmpty() {
+				who = i.LID
+			}
+			if who.IsEmpty() {
+				continue
+			}
+			id := e.canon(who)
 			e.person(s, id, "", "", "", "")
 			s.set("UPDATE people SET blocked = 1 WHERE id = ?", id)
 		}
