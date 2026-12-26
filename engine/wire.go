@@ -157,7 +157,9 @@ func (e *Engine) link() error {
 			case "success":
 				e.tell("qr", M{"code": "", "done": true})
 			case "timeout":
-				e.state("late", "")
+				// nobody scanned one of them: there are new ones when somebody asks
+				e.tell("qr", M{"code": "", "done": true})
+				e.state("pairing", "")
 			case "err-client-outdated":
 				e.state("outdated", "")
 			case "err-scanned-without-multidevice":
