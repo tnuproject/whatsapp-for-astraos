@@ -23,7 +23,7 @@ jobs:
           cache-dependency-path: engine/go.sum
       - name: Modules
         run: |
-          if [ ! -f go.sum ]; then
+          if [ ! -f go.sum ]; then # the first time; then the two files are kept here
             go get go.mau.fi/whatsmeow@64f7de6
             go mod tidy
           fi
