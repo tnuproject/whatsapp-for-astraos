@@ -65,3 +65,5 @@ component pill(s) { row { text(s, 11.5).weight(550).color(.text2) }.padding(11, 
 component count_(n, c = .accent, on = .onAccent) { row(spread: .center) { text(kind(n) == "number" and n > 999 ? "999+" : n, 11).weight(650).digits().color(on) }.minWidth(19).height(19).padding(5.5, 0).round(10).background(c) }
 /// A large number in a few letters: 12.4K
 func few(n) { if n < 1000 { return str(n) }; let k = n < 1000000 ? n / 1000 : n / 1000000; let s = k < 100 ? str(floor(k * 10) / 10) : str(floor(k)); return s + (n < 1000000 ? "K" : "M") }
+/// How long something was: 40 s, 21 min, 1 h 5 min
+func lasting(s) { if s < 60 { return s + " s" }; let m = round(s / 60); return m < 60 ? m + " min" : floor(m / 60) + " h" + (m % 60 > 0 ? " " + m % 60 + " min" : "") }

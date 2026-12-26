@@ -79,7 +79,7 @@ func typed(m) {
     if c != none { c.typing = w; c.typingWhat = m.what }
     if talk != none and talk.id == m.chat { talk.row.typing = w; talk.row.typingWhat = m.what }
 }
-func go_(t_) { if tab == t_ { return }; let was = tab; tab = t_; find = ""; found = none; if t_ in ["chats", "channels"] and (was == "channels" or t_ == "channels") { chats = []; stale = true; shut() }; if t_ == "calls" { spawn { loadCalls() } }; if t_ == "status" { oldStatus = true } else { watch = none }; if t_ == "me" { spawn { loadMe() } }; front_() }
+func go_(t_) { if tab == t_ { return }; let was = tab; tab = t_; find = ""; found = none; if t_ in ["chats", "channels"] and (was == "channels" or t_ == "channels") { chats = []; stale = true; shut() }; if t_ == "calls" { shut(); spawn { loadCalls() } }; if t_ == "status" { oldStatus = true } else { watch = none }; if t_ == "me" { spawn { loadMe() } }; front_() }
 
 /// Somebody wrote while one looks elsewhere.
 func tell(m) {

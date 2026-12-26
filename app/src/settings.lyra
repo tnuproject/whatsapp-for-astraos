@@ -65,6 +65,7 @@ window main "WhatsAstra", width: 1120, height: 740, minWidth: 780, minHeight: 50
                 row(gap: 0, align: .fill) {
                     if tab == "me" { mePage() } else if tab == "status" { if watch != none { watch_() } else { nothing("circle-dashed", "Status", "Choose somebody to see what they show today.") } }
                     else if talk != none { talk_().background(back_()); if panel != none { divider().width(1); panel_() } }
+                    else if tab == "calls" { nothing("phone", "Calls", "Calls ring here too. You answer them on the phone.") }
                     else { nothing("app", "WhatsAstra", tab == "channels" ? "Choose a channel." : "Choose a chat, or begin a new one.") }
                 }.fill().background(.window)
             }.fill()

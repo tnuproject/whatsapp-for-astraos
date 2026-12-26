@@ -66,8 +66,13 @@ component writeBar() { let k = talk; let g = k.group; let row_ = k.row
         else { row(gap: 8, align: .end) {
             stack { symbol("plus", 19).color(.text2) }.size(36, 36).round(18).hover().press(0.9).tip("Add").menu { command("Photos and videos…", symbol: "image") { addPics() }; command("Document…", symbol: "file") { addFiles() }; command("Contact…", symbol: "user") { form = [kind: "cards", find: "", picks: [], list: none]; spawn { let f = form; f.list = try ask("people") ?? [] } }; command("Location…", symbol: "map-pin") { form = [kind: "place", name: "", text: "", lat: none, lon: none, link: "", hits: none, busy: false] }; command("Poll…", symbol: "chart-bar") { form = [kind: "poll", name: "", options: [[v: ""], [v: ""]], many: true] }; command("Event…", symbol: "calendar-blank") { let d = date(now() + 3600); form = [kind: "event", name: "", text: "", place: "", day: when(now(), as: "yyyy-MM-dd"), hour: d.hour.pad(2) + ":00", till: ""] }; line(); command("New sticker…", symbol: "sticker") { newSticker() } }
             row(gap: 4, align: .end) {
-                composer($words, hint: "Message", lines: 8, size: set_.size, onChange: { v in changed(v) }, onEnter: { if callOut != none and not callable().empty { call_(callable()[callAt]) } else { send_() } }).id("words").focus().padding(0, 8)
+                let field_ = composer($words, hint: "Message", lines: 8, size: set_.size, onChange: { v in changed(v) }, onEnter: { if callOut != none and not callable().empty { call_(callable()[callAt]) } else { send_() } }).id("words").focus().padding(0, 8)
                     .onDrop { s in dropped(s) }
+                let n = callOut == none ? 0 : callable().count
+                if n > 0 { field_.key("up") { callAt = (min(callAt, n - 1) + n - 1) % n }.key("down") { callAt = (min(callAt, n - 1) + 1) % n }.key("escape") { callOut = none } }
+                else if not has and edit_ == none { field_.key("up") { lastMine() } }
+                else if edit_ != none or reply_ != none { field_.key("escape") { if edit_ != none { edit_ = none; words = kept_; kept_ = ""; has = words.trim() != "" } else { reply_ = none } } }
+                else { field_ }
                 stack { symbol("smiley", 20).color(.text2) }.size(32, 36).tip("Emoji").press(0.9).onTap { win.focus("words"); emoji.type() }
                 stack { symbol(stickers_ != none ? "sticker.fill" : "sticker", 20).color(stickers_ != none ? .accent : .text2) }.size(32, 36).tip("Stickers").press(0.9).onTap { openStickers() }
             }.padding(left: 14, right: 5).round(19).background(.field).fillWidth()
