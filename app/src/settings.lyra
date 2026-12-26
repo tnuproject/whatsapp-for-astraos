@@ -1,0 +1,101 @@
+// Linking the phone, and the settings.
+state page = "you"
+state mine_ = none; state privacy = none; state blocked_ = []; state room = none; state wire = [auto: true, previews: true, hd: false]; state stars_ = none; state audience = none
+let PAGES = [you: ["user-circle", "Profile"], privacy: ["lock-simple", "Privacy"], chats: ["chat-circle-dots", "Chats"], news: ["bell", "Notifications"], room: ["hard-drives", "Storage"], stars: ["star", "Starred messages"], keys: ["keyboard", "Keyboard"], about: ["info", "About"]]
+func loadMe() { mine_ = try ask("me", [fresh: true]) ?? mine_; wire = try ask("settings") ?? wire; loadPage() }
+func loadPage() { if page == "privacy" { loadPrivacy() } else if page == "room" { room = try ask("room") } else if page == "stars" { stars_ = none; stars_ = try ask("starred") ?? [] } }
+func loadPrivacy() { privacy = try ask("privacy") ?? privacy; blocked_ = try ask("blocked") ?? blocked_; audience = try ask("audience") }
+component meSide() { sideTop("Settings"); scroll { column(gap: 2, align: .fill) { let m = mine_ ?? [name: net.name ?? "", pic: net.pic ?? "", phone: net.phone ?? "", about: ""]; row(gap: 12) { face(me(), m.pic, m.name, 5, 54); column(gap: 1) { text(m.name, 16).weight(700).lines(1); small(m.phone) }.fillWidth() }.padding(12, 10).round(16).background(page == "you" ? .press : .clear).hover().onTap { page = "you" }; gap(4)
+    for k, v in PAGES { if k != "you" { let id = k; sideItem(v[1], symbol: v[0], selected: page == id) { page = id; spawn { loadPage() } } } }; gap(8); sideItem("Unlink this computer", symbol: "sign-out", color: .red) { if confirm("Unlink this computer?", "The chats go from this computer. They stay on your phone, and you can link it again.", yes: "Unlink", red: true) { order("logout") } } }.padding(8, 0).padding(bottom: 8) }.fill() }
+let EVERY = [all: "Everybody", contacts: "My contacts", contact_blacklist: "My contacts except…", none: "Nobody"]
+component who_(name, k, l = ["all", "contacts", "contact_blacklist", "none"]) { let v = privacy[k]; setting(name) { picker(l.map({ [id: it, name: it == "match_last_seen" ? t("Like last seen") : t(EVERY[it])] }), v) { x in if x == "contact_blacklist" { hint_(t("The exceptions are chosen on your phone")) }; privacy[k] = x; order("privacy", [what: k, to: x]) } } }
+component keyRow(k, name) { row { text(name, 13.5).fillWidth(); text(k, 12.5).weight(600).color(.text2) }.padding(14, 9) }
+component mePage() { column(gap: 0, align: .fill) { row { text(PAGES[page][1], 16).weight(700) }.height(52).padding(22, 0)
+    if page == "stars" { if stars_ == none { stack { ring(none, 24) }.fill() } else if stars_.empty { nothing("star", "No starred messages", "Star a message to find it here again.") } else { scroll { column(gap: 7, align: .fill) { for m in stars_ { let x = m; starRow(x, true).onTap { go_("chats"); go(x.chat, x.id) } } }.padding(22, 4).maxWidth(680) }.fill() } }
+    else { scroll { column(gap: 18, align: .fill) {
+        if page == "you" { let m = mine_; if m == none { row { gap(); ring(none, 24); gap() } } else {
+            column(gap: 6, align: .center) { stack { face(me(), m.pic, m.name, 5, 120); stack { symbol("camera.fill", 17).color(#ffffff) }.size(36, 36).round(18).background(.accent).border(.window, 3).at(1, 1) }.size(120, 120).press(0.97).tip("Choose a picture").onTap { let p = files.pick(kinds: "image"); if p != none { try { mine_ = ask("me", [pic: p]) } catch e { oops(e) } } }; small(m.phone) }
+            group { setting("Name", sub: "What people see who do not have you in their contacts.") { field($m.name, onEnter: { saveMe([name: m.name.trim()]) }).width(230) }; setting("About") { field($m.about, onEnter: { saveMe([about: m.about.trim()]) }).width(300) } }
+            row { gap(); button("Save", style: .main) { saveMe([name: m.name.trim(), about: m.about.trim()]) } } } }
+        else if page == "privacy" { if privacy == none { row { gap(); ring(none, 24); gap() } } else {
+            group("Who sees") { who_("Last seen", "last"); who_("When I am online", "online", ["all", "match_last_seen"]); who_("My picture", "pic"); who_("About me", "about"); if audience != none { setting("My status", sub: "This is chosen on your phone.") { small(audience.to == "contacts" ? t("My contacts") : audience.to == "blacklist" ? t("My contacts, except {}", audience.n) : t("{} people", audience.n)) } } }
+            group("Who may") { who_("Add me to groups", "add", ["all", "contacts", "contact_blacklist"]); setting("Read receipts", sub: "If you turn them off, you do not see those of others either. Groups always send them.") { toggle(privacy.receipts == "all") { v in privacy.receipts = v ? "all" : "none"; order("privacy", [what: "receipts", to: v ? "all" : "none"]) } } }
+            group { setting("Disappearing messages", sub: "How new chats start") { button("Choose…") { form = [kind: "timer", chat: "", secs: 0] } } }
+            group("Blocked") { if blocked_.empty { setting("Nobody is blocked") {} }; for b in blocked_ { let x = b; row(gap: 10) { face(x.id, x.pic, x.name, x.tint, 32); text(plain_(x.name), 13.5).weight(600).fillWidth(); button("Unblock") { blocked_.remove(x); order("block", [id: x.id, on: false]) } }.padding(14, 8) } } } }
+        else if page == "chats" {
+            group("Writing") { setting("Size of the text") { slider($set_.size, from: 12, to: 20, step: 1).width(180) } }
+            group("Behind the messages") { setting("Colour") { segment([[id: "plain", name: "Plain"], [id: "tint", name: "Accent"], [id: "sky", name: "Sky"], [id: "dusk", name: "Dusk"]], $set_.back) } }
+            group("Files") { setting("Fetch new files at once", sub: "Pictures, voice messages and small files, as they come") { toggle(wire.auto) { v in wire.auto = v; order("settings", [auto: v]) } }; setting("Fetch what is on the screen", sub: "Older pictures, when you see them") { toggle($set_.media) }; setting("Send pictures in high quality") { toggle(wire.hd) { v in wire.hd = v; order("settings", [hd: v]) } }; setting("Previews of links", sub: "To make one, this computer opens the page that you send.") { toggle(wire.previews) { v in wire.previews = v; order("settings", [previews: v]) } } } }
+        else if page == "news" { group { setting("Notifications") { toggle($set_.tell) }; setting("Show what was written") { toggle($set_.words) }.disabled(not set_.tell); setting("With a sound") { toggle($set_.sound) }.disabled(not set_.tell) }; group { setting("Stay when the window is closed", sub: "Messages keep coming, and you are told.") { toggle($set_.stay) { v in app.stay(v) } } } }
+        else if page == "room" { if room == none { row { gap(); ring(none, 24); gap() } } else {
+            group { setting("Pictures, films and files") { text(room.media.bytes(), 13.5).weight(600).digits() }; setting("Everything of WhatsAstra") { text(room.all.bytes(), 13.5).weight(600).digits() } }
+            row(gap: 8) { button("Remove those older than a month") { tidy(30, "") }; button("Remove all of them", style: .red) { tidy(0, "") }; gap() }; small("Only the files on this computer go. What is still at WhatsApp or on your phone can be fetched again.")
+            if not room.chats.empty { group("By chat") { for r in room.chats { let x = r; row(gap: 10) { face(x.id, x.pic, x.name, x.tint, 32); text(plain_(x.name), 13.5).weight(600).lines(1).fillWidth(); small(x.size.bytes()).digits(); iconButton("trash", tip: "Remove its files") { tidy(0, x.id) } }.padding(14, 7) } } } } }
+        else if page == "keys" { group { keyRow("⌘ N", "New Chat"); keyRow("⌘ F", "Search in this chat"); keyRow("⌘ K", "Search everywhere"); keyRow("⌘ ⇧ ] / [", "Next and last chat"); keyRow("⌘ ⇧ U", "Mark as unread"); keyRow("⌘ ⇧ M", "Mute"); keyRow("⌘ E", "Archive"); keyRow("⌘ I", "Info"); keyRow("⌘ 1 … 5", "Chats, status, channels, calls, settings"); keyRow("↑", "Change your last message"); keyRow("⇧ ↩", "New line") } }
+        else { column(gap: 10, align: .center) { appIcon(size: 92); text("WhatsAstra", 22).weight(700); small(t("Version {}", app.version)); text(t("WhatsAstra is a client for WhatsApp made for astraOS. It is not made by WhatsApp or Meta and has nothing to do with them. WhatsApp does not like other clients and can close accounts that use them."), 13).color(.text2).maxWidth(460); gap(4) }
+            group { setting("Calls", sub: "They ring here, and are answered on your phone.") {}; setting("Pictures to see once", sub: "They are only shown on your phone.") {} }
+            group("Free software in it") { setting("The engine", sub: "whatsastra-engine speaks with WhatsApp. It is free software under the GPL 3.0, since it is built with whatsmeow (MPL 2.0) and libsignal (GPL 3.0).") { button("Source") { board.ask("url", app.site() + "/licences") } } } }
+    }.padding(22, 6).padding(bottom: 30).maxWidth(680) }.fill().id("me" + page) }
+}.fill() }
+func saveMe(w) { try { mine_ = ask("me", w); net.name = mine_.name; hint_(t("Saved")) } catch e { oops(e) } }
+func tidy(days, chat) { if not confirm("Remove the files from this computer?", "What is still at WhatsApp or on your phone can be fetched again.", yes: "Remove", red: true) { return }; try { ask("tidy", [days: days, chat: chat]); room = ask("room") } catch e { oops(e) } }
+
+// The first page: the phone is linked
+let STEPS = [["Open WhatsApp on your phone", "device-mobile"], ["Go to Settings, then Linked devices", "gear-six"], ["Press Link a device and point the camera at this code", "qr-code"]]
+component pairing() { let s = net.state
+    stack { stack { gap() }.fill().background(app.dark ? gradient(#12261d, #101014, kind: "slant") : gradient(#e4f7ec, #f7f7fa, kind: "slant"))
+        if s in ["outdated", "banned", "broken", "twice", "replaced"] { nothing(s == "banned" ? "prohibit" : "warning-circle", s == "outdated" ? "This version is too old" : s == "banned" ? "WhatsApp has closed this account for now" : s == "twice" ? "WhatsAstra is already open" : s == "replaced" ? "Another program uses this link" : "WhatsAstra cannot go on", s == "outdated" ? "WhatsApp does not talk to it any more. Look for an update in the Market." : s == "banned" ? (net.text ?? "") : s == "twice" ? "" : s == "replaced" ? "Only one can be connected at a time." : (net.text ?? "")) { if s == "replaced" { button("Use it here", style: .main) { order("again") } } else if s == "broken" { button("Try again", style: .main) { falls = []; net = [state: "connecting"]; if engine == none { begin_() } else { order("again") } } } } }
+        else { row(gap: 56) {
+            column(gap: 20) { appIcon(size: 72); text("WhatsAstra", 34).weight(750); text(t("Your WhatsApp chats, at home on astraOS."), 15).color(.text2)
+                column(gap: 14) { for i, x in STEPS { row(gap: 13) { stack { symbol(x[1], 19).color(#1fa855) }.size(38, 38).round(12).background(#1fa85522); text(x[0], 14.5).weight(500).maxWidth(270) } } }
+                button("Link with the phone number instead", style: .plain) { form = [kind: "code", phone: "", code: "", wrong: "", busy: false] } }.width(340)
+            column(gap: 14, align: .center) { stack { if code != none { qr(code.text, 252).id(code.text).enter(.fade) } else { column(gap: 14, align: .center) { if s == "late" { symbol("wifi-slash", 34).color(#8e8e93); text(t("Waiting for the network"), 13).color(#5b5b60) } else if s == "pairing" { symbol("arrow-clockwise", 34).color(#8e8e93); text(t("Show a new code"), 14).weight(600).color(#1fa855) } else { ring(none, 34) } } } }.size(288, 288).round(30).background(#ffffff).shadow(34, 14, #00000030).onTap { if code == none and s == "pairing" { order("again") } }; small("Not made by WhatsApp. Your chats stay between this computer, your phone and WhatsApp.").width(288) }
+        } }
+    }.fill()
+}
+
+component toast() { let r = remark; row(gap: 10) { if r.bad { symbol("warning.fill", 16).color(#ff9f0a) }; text(r.text, 13).weight(550).lines(3).maxWidth(420); if r.act != none { button(r.act, style: .tint) { let f = r.run; remark = none; f() } } }.padding(16, 10).round(18).glass(.panel).border(.line, 1).shadow(20, 8) }
+func back_() { let k = set_.back; return k == "tint" ? .accent.fade(0.08) : k == "sky" ? (app.dark ? #10202e : #dcecf7) : k == "dusk" ? (app.dark ? #221a2c : #efe6f6) : .window }
+
+window main "WhatsAstra", width: 1120, height: 740, minWidth: 780, minHeight: 500 {
+    stack {
+        if not inside() { pairing() }
+        else {
+            row(gap: 0, align: .fill) { side_().width(320); divider().width(1).background(.window)
+                row(gap: 0, align: .fill) {
+                    if tab == "me" { mePage() } else if tab == "status" { if watch != none { watch_() } else { nothing("circle-dashed", "Status", "Choose somebody to see what they show today.") } }
+                    else if talk != none { talk_().background(back_()); if panel != none { divider().width(1); panel_() } }
+                    else { nothing("app", "WhatsAstra", tab == "channels" ? "Choose a channel." : "Choose a chat, or begin a new one.") }
+                }.fill().background(.window)
+            }.fill()
+        }
+        if show_ != none { large() }
+        if calling != none { calling_().at(0.5, 0).offset(0, 16).enter(.down).exit(.up) }
+        if remark != none { toast().at(0.5, 0).offset(0, 66).enter(.pop).exit(.fade) }
+        if form != none and form.kind != "new" { sheet_() }
+    }.fill()
+}
+
+func near_(d) { let i = chats.findIndex({ it.id == at }); let k = i == none ? 0 : i + d; if k >= 0 and k < chats.count { go(chats[k].id) } }
+menu "Chat" {
+    let c = talk?.row
+    command("New Chat", symbol: "note-pencil", keys: "cmd+n", disabled: not inside()) { go_("chats"); fresh_() }
+    command("New Group", symbol: "users", keys: "cmd+shift+n", disabled: not inside()) { go_("chats"); fresh_(); form.what = "group" }
+    line()
+    command("Search in this chat", symbol: "magnifying-glass", keys: "cmd+f", disabled: c == none) { seek = seek == none ? [text: "", hits: [], i: 0] : none }
+    command("Search everywhere", symbol: "magnifying-glass", keys: "cmd+k", disabled: not inside()) { go_("chats"); win.focus("find") }
+    command("Info", symbol: "info", keys: "cmd+i", disabled: c == none) { if panel != none { panel = none } else { spawn { about_(talk.id) } } }
+    line()
+    command("Mark as unread", symbol: "circle", keys: "cmd+shift+u", disabled: c == none) { order("unread", [chat: c.id, on: true]) }
+    command(c?.muted == true ? "Unmute" : "Mute…", symbol: "bell-slash", keys: "cmd+shift+m", disabled: c == none) { if c.muted { order("mute", [chat: c.id, till: 0]) } else { form = [kind: "mute", chat: c.id] } }
+    command(c?.archived == true ? "Unarchive" : "Archive", symbol: "archive", keys: "cmd+e", disabled: c == none) { order("archive", [chat: c.id, on: not c.archived]); shut() }
+}
+menu "View" {
+    for i, x in [["chats", "Chats"], ["status", "Status"], ["channels", "Channels"], ["calls", "Calls"], ["me", "Settings"]] { let id = x[0]; command(x[1], keys: "cmd+" + (i + 1), on: tab == id, disabled: not inside()) { go_(id) } }
+    line()
+    command("Next chat", keys: "cmd+shift+]", disabled: talk == none) { near_(1) }
+    command("Last chat", keys: "cmd+shift+[", disabled: talk == none) { near_(-1) }
+    line()
+    command("Larger text", keys: "cmd+plus", disabled: set_.size >= 20) { set_.size += 1 }
+    command("Smaller text", keys: "cmd+minus", disabled: set_.size <= 12) { set_.size -= 1 }
+}

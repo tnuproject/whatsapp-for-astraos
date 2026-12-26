@@ -2,8 +2,8 @@
 //
 //	whatsastra-engine FOLDER [--demo]
 //
-// Each line on the standard input is an order in JSON, {"id": 1, "do": "chats", …};
-// each line on the standard output is an answer, {"id": 1, "ok": …} or {"id": 1, "bad": "…"},
+// Each line on the standard input is an order in JSON, {"ask": 1, "do": "chats", …};
+// each line on the standard output is an answer, {"ask": 1, "ok": …} or {"ask": 1, "bad": "…"},
 // or news, {"on": "msg", …}. Everything is kept in FOLDER. With --demo there is no
 // WhatsApp at all: invented people answer, so that the app can be tried and tested.
 //
@@ -171,27 +171,27 @@ func add(m map[string]Act) {
 }
 
 func (e *Engine) do(a Args) {
-	id := a["id"]
+	n := a["ask"] // (not "id": that is the name of a message, a person, a group)
 	f, ok := acts[a.s("do")]
 	if !ok {
-		e.line(M{"id": id, "bad": "unknown order: " + a.s("do")})
+		e.line(M{"ask": n, "bad": "unknown order: " + a.s("do")})
 		return
 	}
 	defer func() {
 		if r := recover(); r != nil {
 			fmt.Fprintf(os.Stderr, "fault in %s: %v\n%s\n", a.s("do"), r, debug.Stack())
-			e.line(M{"id": id, "bad": "Something went wrong"})
+			e.line(M{"ask": n, "bad": "Something went wrong"})
 		}
 	}()
 	v, err := f(e, a)
 	if err != nil {
-		e.line(M{"id": id, "bad": plain(err)})
+		e.line(M{"ask": n, "bad": plain(err)})
 		return
 	}
 	if v == nil {
 		v = true
 	}
-	e.line(M{"id": id, "ok": v})
+	e.line(M{"ask": n, "ok": v})
 }
 
 func main() {

@@ -419,7 +419,9 @@ func init() {
 				return nil, err
 			}
 			at := time.Now()
-			if err := e.net(func(c *whatsmeow.Client) error { return c.SetDisappearingTimer(e.ctx, j, time.Duration(secs)*time.Second, at) }); err != nil {
+			if err := e.net(func(c *whatsmeow.Client) error {
+				return c.SetDisappearingTimer(e.ctx, j, time.Duration(secs)*time.Second, at)
+			}); err != nil {
 				return nil, err
 			}
 			if kindOf(chat) != "group" || e.demo { // a group tells by itself

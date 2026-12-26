@@ -127,22 +127,22 @@ func TestTexts(t *testing.T) {
 		return b.String()
 	}
 	for in, want := range map[string]string{
-		"plain":                         "[|plain]",
-		"a *bold* b":                    "[|a ][b|bold][| b]",
-		"*_both_*":                      "[bi|both]",
-		"2*3*4":                         "[|2*3*4]",
-		"* one\n- two":                  "[|•  one\n•  two]",
-		"~x~ `y*z*`":                    "[s|x][| ][m|y*z*]",
-		"```a *b*```":                   "[m|a *b*]",
-		"see https://a.it/x_y_z.":       "[|see ][<https://a.it/x_y_z>|https://a.it/x_y_z][|.]",
-		"astraos.it!":                   "[<https://astraos.it>|astraos.it][|!]",
-		"to a.b@c.it":                   "[|to ][<mailto:a.b@c.it>|a.b@c.it]",
-		"hi @39333.":                    "[|hi ][<wa:39333@s.whatsapp.net>|@Marta][|.]",
-		"hi @12345678":                  "[|hi @12345678]",
-		"*unfinished":                   "[|*unfinished]",
-		"è*una*prova":                   "[|è*una*prova]",
-		"*è* sì":                        "[b|è][| sì]",
-		"(https://it.org/a_(b))":        "[|(][<https://it.org/a_(b)>|https://it.org/a_(b)][|)]",
+		"plain":                   "[|plain]",
+		"a *bold* b":              "[|a ][b|bold][| b]",
+		"*_both_*":                "[bi|both]",
+		"2*3*4":                   "[|2*3*4]",
+		"* one\n- two":            "[|•  one\n•  two]",
+		"~x~ `y*z*`":              "[s|x][| ][m|y*z*]",
+		"```a *b*```":             "[m|a *b*]",
+		"see https://a.it/x_y_z.": "[|see ][<https://a.it/x_y_z>|https://a.it/x_y_z][|.]",
+		"astraos.it!":             "[<https://astraos.it>|astraos.it][|!]",
+		"to a.b@c.it":             "[|to ][<mailto:a.b@c.it>|a.b@c.it]",
+		"hi @39333.":              "[|hi ][<wa:39333@s.whatsapp.net>|@Marta][|.]",
+		"hi @12345678":            "[|hi @12345678]",
+		"*unfinished":             "[|*unfinished]",
+		"è*una*prova":             "[|è*una*prova]",
+		"*è* sì":                  "[b|è][| sì]",
+		"(https://it.org/a_(b))":  "[|(][<https://it.org/a_(b)>|https://it.org/a_(b)][|)]",
 	} {
 		if g := flat(in); g != want {
 			t.Errorf("%q\n  is %s\nwant %s", in, g, want)
@@ -562,4 +562,32 @@ func math3(f float64) float64 {
 		return -f
 	}
 	return f
+}
+
+// What the app writes comes through whole: the number of the question does not
+// take the place of the name of what is asked about.
+func TestLine(t *testing.T) {
+	e := open(t)
+	say := func(line string) M {
+		var a Args
+		if err := json.Unmarshal([]byte(line), &a); err != nil {
+			t.Fatal(err)
+		}
+		e.news1()
+		e.do(a)
+		for _, m := range e.news1() {
+			if m["ask"] != nil {
+				return m
+			}
+		}
+		t.Fatalf("no answer to %s", line)
+		return nil
+	}
+	m := say(`{"ask": 7, "do": "person", "id": "` + num(10) + `"}`)
+	if p, ok := m["ok"].(M); !ok || p["id"] != num(10) || p["name"] == "" || fmt.Sprint(m["ask"]) != "7" {
+		t.Fatalf("person: %v", m)
+	}
+	if m := say(`{"ask": 8, "do": "nothing"}`); m["bad"] == nil || fmt.Sprint(m["ask"]) != "8" {
+		t.Fatalf("no such order: %v", m)
+	}
 }

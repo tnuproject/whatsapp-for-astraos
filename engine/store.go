@@ -124,7 +124,7 @@ func (s *Store) keep(k, v string) error {
 
 // Chat is one line in the list.
 type Chat struct {
-	ID, Kind, Name, Draft, Parent              string
+	ID, Kind, Name, Draft, Parent               string
 	Time, Unread, Pinned, Muted, Timer, TimerAt int64
 	Marked, Called, Archived, Closed, Away      bool
 	Hidden, Liked, Whole                        bool
@@ -188,37 +188,37 @@ const statusID = "status@broadcast"
 
 // Msg is one message. Status: -1 failed, 0 waits, 1 sent, 2 there, 3 read, 4 played.
 type Msg struct {
-	N, Time, Pin, Till        int64
-	Chat, ID, Sender          string
-	Kind, Text                string
-	Me, Star, Edited, Gone    bool
-	Seen                      bool
-	Status                    int
-	Data                      Data
-	Raw                       []byte
+	N, Time, Pin, Till     int64
+	Chat, ID, Sender       string
+	Kind, Text             string
+	Me, Star, Edited, Gone bool
+	Seen                   bool
+	Status                 int
+	Data                   Data
+	Raw                    []byte
 }
 
 // Data is what only some messages have.
 type Data struct {
-	From     string   `json:"from,omitempty"` // the sender as WhatsApp names them
-	In       string   `json:"in,omitempty"`   // the chat as WhatsApp names it, if not as here
-	Push     string   `json:"push,omitempty"`
-	Mentions []string `json:"mentions,omitempty"`
-	Reply    *Reply   `json:"reply,omitempty"`
-	Forward  int      `json:"forward,omitempty"`
-	Media    *Media   `json:"media,omitempty"`
-	Link     *Link    `json:"link,omitempty"`
-	Poll     *Poll    `json:"poll,omitempty"`
-	People   []Card   `json:"people,omitempty"`
-	Place    *Place   `json:"place,omitempty"`
-	Event    *Event   `json:"event,omitempty"`
-	Invite   *Invite  `json:"invite,omitempty"`
-	Note     *Note    `json:"note,omitempty"`
-	Colour   string   `json:"colour,omitempty"` // of a status in words
-	Server   int      `json:"server,omitempty"` // the number of a message in a channel
-	Views    int      `json:"views,omitempty"`
+	From     string         `json:"from,omitempty"` // the sender as WhatsApp names them
+	In       string         `json:"in,omitempty"`   // the chat as WhatsApp names it, if not as here
+	Push     string         `json:"push,omitempty"`
+	Mentions []string       `json:"mentions,omitempty"`
+	Reply    *Reply         `json:"reply,omitempty"`
+	Forward  int            `json:"forward,omitempty"`
+	Media    *Media         `json:"media,omitempty"`
+	Link     *Link          `json:"link,omitempty"`
+	Poll     *Poll          `json:"poll,omitempty"`
+	People   []Card         `json:"people,omitempty"`
+	Place    *Place         `json:"place,omitempty"`
+	Event    *Event         `json:"event,omitempty"`
+	Invite   *Invite        `json:"invite,omitempty"`
+	Note     *Note          `json:"note,omitempty"`
+	Colour   string         `json:"colour,omitempty"` // of a status in words
+	Server   int            `json:"server,omitempty"` // the number of a message in a channel
+	Views    int            `json:"views,omitempty"`
 	Taps     map[string]int `json:"taps,omitempty"` // reactions in a channel
-	Timer    int64    `json:"timer,omitempty"`
+	Timer    int64          `json:"timer,omitempty"`
 }
 
 // Reply is what a message answers to.

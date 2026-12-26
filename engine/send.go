@@ -822,6 +822,7 @@ func init() {
 		"older": func(e *Engine, a Args) (any, error) {
 			if e.demo {
 				e.db.set("UPDATE chats SET whole = 1 WHERE id = ?", a.s("chat"))
+				e.tell("older", M{"chat": a.s("chat"), "n": 0})
 				return nil, nil
 			}
 			if kindOf(a.s("chat")) == "channel" {

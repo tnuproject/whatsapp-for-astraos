@@ -2,3 +2,4 @@
 build/
 engine/vendor/
 engine/whatsastra-engine*
+app/bin/

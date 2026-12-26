@@ -311,10 +311,10 @@ func (e *Engine) run(prog string, args ...string) ([]byte, error) {
 }
 
 type probe struct {
-	Secs         float64
-	W, H, Turn   int
-	Film, Sound  string // the codecs
-	Format       string
+	Secs        float64
+	W, H, Turn  int
+	Film, Sound string // the codecs
+	Format      string
 }
 
 func (e *Engine) probe(path string) (probe, error) {

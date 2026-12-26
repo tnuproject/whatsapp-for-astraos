@@ -702,7 +702,10 @@ func init() {
 			if a.b("yes") {
 				do = whatsmeow.ParticipantChangeApprove
 			}
-			return nil, e.net(func(c *whatsmeow.Client) error { _, err := c.UpdateGroupRequestParticipants(e.ctx, j, who, do); return err })
+			return nil, e.net(func(c *whatsmeow.Client) error {
+				_, err := c.UpdateGroupRequestParticipants(e.ctx, j, who, do)
+				return err
+			})
 		},
 		// community {chat}: the groups in it
 		"community": func(e *Engine, a Args) (any, error) {

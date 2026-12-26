@@ -1,0 +1,13 @@
+{
+  "id": "whatsastra",
+  "name": "WhatsAstra",
+  "version": "1.0",
+  "author": "astraOS",
+  "about": "Your WhatsApp chats on astraOS: messages, groups, channels, status and files. Not made by WhatsApp.",
+  "icon": "icon.svg",
+  "category": "internet",
+  "words": ["whatsapp", "chat", "messages", "messaggi", "groups", "gruppi", "wa"],
+  "opens": ["whatsapp"],
+  "allow": ["programs", "network", "files", "microphone"],
+  "system": "27.4"
+}

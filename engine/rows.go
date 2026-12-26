@@ -400,7 +400,7 @@ func init() {
 			r, err := e.db.x.Query("SELECT who, got, read, played FROM receipts WHERE chat = ? AND id = ? ORDER BY read DESC, got DESC", m.Chat, m.ID)
 			if err == nil {
 				type one struct {
-					who          string
+					who         string
 					got, rd, pl int64
 				}
 				var all []one

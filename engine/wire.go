@@ -50,8 +50,8 @@ func (l logger) Infof(s string, a ...any) {
 		l.out("info", s, a...)
 	}
 }
-func (l logger) Debugf(string, ...any)      {}
-func (l logger) Sub(m string) waLog.Logger  { return logger{l.of + "/" + m} }
+func (l logger) Debugf(string, ...any)     {}
+func (l logger) Sub(m string) waLog.Logger { return logger{l.of + "/" + m} }
 
 func (e *Engine) state(s, text string) {
 	if e.wire != nil {
@@ -874,6 +874,10 @@ func init() {
 			}
 			if chat != "" && a.b("on") {
 				go e.read(chat)
+				if e.demo && kindOf(chat) == "person" {
+					on := chat == num(10)
+					e.tell("presence", M{"id": chat, "online": on, "last": time.Now().Unix() - 2400})
+				}
 				if c, err := e.cli(); err == nil && kindOf(chat) == "person" {
 					if j, err := types.ParseJID(chat); err == nil {
 						go c.SubscribePresence(e.ctx, j)

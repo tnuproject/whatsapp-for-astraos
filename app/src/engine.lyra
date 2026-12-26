@@ -1,0 +1,81 @@
+// The engine is a program of its own (Go, whatsmeow) that speaks with WhatsApp.
+// Orders go to it and news come from it line by line, in JSON.
+var engine = none
+var asks = [:]
+var nth = 0
+var falls = []
+let demo = app.env("WHATSASTRA_DEMO") == "1"
+
+func begin_() {
+    let p = app.program("whatsastra-engine")
+    if p == none { net = [state: "broken", text: t("WhatsAstra does not run on this kind of computer")]; return }
+    let l = [p, files.path("app:engine")]
+    if demo { l.add("--demo") }
+    try { engine = process.start(l, onEnd: { c in ended(c) }) { s in hear(s) } } catch e { net = [state: "broken", text: t(e)] }
+}
+func ended(c) {
+    engine = none
+    let l = asks; asks = [:]
+    for k, g in l { g.open([bad: "WhatsApp cannot be reached"]) }
+    if net.state == "twice" { return }
+    falls = falls.filter({ it > now() - 120 }); falls.add(now())
+    if falls.count > 4 { net = [state: "broken", text: t("The part that speaks with WhatsApp stops again and again")]; return }
+    spawn { sleep(falls.count); if engine == none { begin_() } }
+}
+func hear(s) {
+    let m = try s.json()
+    if m == none { return }
+    if m.on != none { news(m); return }
+    let k = str(m.ask); let g = asks[k]
+    if g != none { asks.remove(k); g.open(m) }
+}
+/// Asks the engine and waits for its answer.
+func ask(what, with = [:]) {
+    if engine == none { throw t("WhatsApp cannot be reached") }
+    nth += 1
+    let k = str(nth); let g = gate(); asks[k] = g
+    let q = with.merge([ask: nth]); q["do"] = what
+    engine.write(json(q, line: true) + "\n")
+    let r = g.wait()
+    if r.bad != none { throw t(r.bad) }
+    return r.ok
+}
+/// The same, and nobody waits; what went wrong is said below.
+func order(what, with = [:]) { spawn { try { ask(what, with) } catch e { oops(e) } } }
+func oops(e) { remark = [text: t(str(e)), at: now(), bad: true] }
+func hint_(s, act = none, run = none) { remark = [text: s, at: now(), bad: false, act: act, run: run] }
+
+/// What the engine tells by itself.
+func news(m) {
+    match m.on {
+        "state" { state_(m) }
+        "qr" { code = m.done == true ? none : [text: m.code, till: now() + (m.secs ?? 20), secs: m.secs ?? 20] }
+        "chat" { row_(m.chat) }
+        "chats" { stale = true }
+        "msg" { take(m.msg, m.new == true) }
+        "status" { mark_(m) }
+        "typing" { typed(m) }
+        "presence" { seen_[m.id] = [online: m.online, last: m.last ?? seen_[m.id]?.last] }
+        "sync" { syncing = m.progress >= 100 ? none : [part: m.progress / 100, at: now()]; stale = true }
+        "call" { rings(m) }
+        "ring" { tell(m) }
+        "gone" { if talk != none and talk.id == m.chat { talk.msgs = talk.msgs.filter({ it.id != m.id }) } }
+        "cleared" { stale = true; if talk != none and (m.files == true or m.chat == talk.id) { again() } }
+        "removed" { stale = true; if at == m.chat { shut() } }
+        "statuses" { oldStatus = true }
+        "pins" { if talk != none and talk.id == m.chat { spawn { pins_() } } }
+        "face" { faces[m.id] = m.pic }
+        "older" { if talk != none and talk.id == m.chat { talk.asked = false; if m.n > 0 { talk.more = true; older() } else { talk.whole = true } } }
+        "privacy" { if tab == "me" { spawn { loadPrivacy() } } }
+        "group" { if talk != none and talk.id == m.chat { spawn { group_() } }; if panel != none and panel.id == m.chat { spawn { about_(panel.id) } } }
+        "fault" { if m.text != none { oops(m.text) }; if m.more != none { print(m.more) } }
+        else { }
+    }
+}
+func state_(m) {
+    let was = net.state
+    net = m
+    if m.me != none { code = none }
+    if m.state in ["online", "syncing", "connecting", "late"] and m.me != none and (chats.empty or was != m.state) { stale = true; oldStatus = true }
+    if m.state == "out" { shut(); chats = []; calls_ = []; status_ = [mine: [], others: []]; faces = [:]; panel = none; tab = "chats" }
+}
