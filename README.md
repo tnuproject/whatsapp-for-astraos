@@ -32,6 +32,13 @@ it can read the chats), `chats.db`, `media`, `faces`. Unlinking deletes it all.
 
 `go test ./...` checks it. GitHub Actions build it for Linux and macOS.
 
+## The app
+
+    sh pack.sh OUT.apkg KEY [SYSTEM]
+
+packs `app/` with the engine for Linux from `build/engine` and signs it. The words are
+English in the source; `app/lang` has them in Italian, French, German, Spanish and Portuguese.
+
 ## Licences
 
 The engine is under the GNU GPL, version 3 or later (`engine/LICENSE`), because it uses
