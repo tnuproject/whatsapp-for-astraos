@@ -1,7 +1,7 @@
 {
   "id": "whatsastra",
   "name": "WhatsAstra",
-  "version": "1.2",
+  "version": "1.2.1",
   "author": "astraOS",
   "about": "Your WhatsApp chats on astraOS: messages, groups, channels, status and files. Not made by WhatsApp.",
   "icon": "icon.svg",

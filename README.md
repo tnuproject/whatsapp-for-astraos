@@ -34,9 +34,9 @@ it can read the chats), `chats.db`, `media`, `faces`. Unlinking deletes it all.
 
 ## The app
 
-    sh pack.sh OUT.apkg KEY [SYSTEM]
+    bash pack.sh OUT.apkg KEY [SYSTEM...]
 
-packs `app/` with the engine for Linux from `build/engine` and signs it. The words are
+packs `app/` with the engines for Linux from `app/bin` (x86_64 and 64-bit ARM) and signs it. The words are
 English in the source; `app/lang` has them in Italian, French, German, Spanish and Portuguese.
 
 ## Licences
