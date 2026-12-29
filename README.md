@@ -1,12 +1,20 @@
-# WhatsAstra
+<img src="app/icon.png" width="96" alt="">
 
-A client for WhatsApp that looks and feels like the rest of astraOS.
+# WhatsApp (for astraOS)
+
+A client for WhatsApp that looks and feels like the rest of [astraOS](https://github.com/tnuproject/astraos),
+with **Bubble Motion**, its springs. Until version 1.2.1 it was called WhatsAstra; its identifier in the
+Market is still `whatsastra`, so that those who have it get the new versions.
+
+> **Not affiliated with WhatsApp.** This is not an official app. WhatsApp LLC and Meta Platforms, Inc.
+> neither made, approve nor support it. "WhatsApp" and its logo are trademarks of WhatsApp LLC; they are
+> used here only to say which service the app connects to.
 
 - `app/` is the app, written in Lyra.
 - `engine/` is a program in Go that talks to WhatsApp, with [whatsmeow](https://github.com/tulir/whatsmeow).
   The app starts it and speaks to it in lines of JSON over a pipe; the two share nothing else.
 
-WhatsAstra is not made or approved by WhatsApp or Meta. It links to a phone as one
+It links to a phone as one
 more computer, with the code that the phone scans. WhatsApp may refuse or block
 accounts that use programs other than its own.
 
@@ -45,4 +53,11 @@ The engine is under the GNU GPL, version 3 or later (`engine/LICENSE`), because 
 libsignal. Each build comes with `engine-sources.tar.gz`: these sources and those of
 everything that is in it, with their licences.
 
-The app is a separate program and part of astraOS.
+The app is a separate program and part of astraOS. The icon belongs to WhatsApp LLC.
+
+## Thanks
+
+- [whatsmeow](https://github.com/tulir/whatsmeow) by Tulir Asokan and its contributors (MPL 2.0) does all the
+  speaking with WhatsApp.
+- [libsignal-protocol-go](https://github.com/tulir/libsignal-protocol-go), after libsignal by Signal (GPL 3.0).
+- The licences of everything else in the engine come with each package, in `bin/LICENCES.txt`.

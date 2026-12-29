@@ -8,7 +8,7 @@ let demo = app.env("WHATSASTRA_DEMO") == "1"
 
 func begin_() {
     let p = app.program("whatsastra-engine")
-    if p == none { net = [state: "broken", text: t("WhatsAstra does not run on this kind of computer")]; return }
+    if p == none { net = [state: "broken", text: t("WhatsApp (for astraOS) does not run on this kind of computer")]; return }
     let l = [p, files.path("app:engine")]
     if demo { l.add("--demo") }
     try { engine = process.start(l, onEnd: { c in ended(c) }) { s in hear(s) } } catch e { net = [state: "broken", text: t(e)] }

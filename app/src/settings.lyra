@@ -1,7 +1,7 @@
 // Linking the phone, and the settings.
 state page = "you"
 state mine_ = none; state privacy = none; state blocked_ = []; state room = none; state wire = [auto: true, previews: true, hd: false]; state stars_ = none; state audience = none
-let PAGES = [you: ["user-circle", "Profile"], privacy: ["lock-simple", "Privacy"], chats: ["chat-circle-dots", "Chats"], news: ["bell", "Notifications"], room: ["hard-drives", "Storage"], stars: ["star", "Starred messages"], keys: ["keyboard", "Keyboard"], about: ["info", "About"]]
+let PAGES = [you: ["user-circle", "Profile"], privacy: ["lock-simple", "Privacy"], chats: ["chat-circle-dots", "Chats"], news: ["bell", "Notifications"], room: ["hard-drives", "Storage"], stars: ["star", "Starred messages"], keys: ["keyboard", "Keyboard"], about: ["info", "App Info"]]
 func loadMe() { mine_ = try ask("me", [fresh: true]) ?? mine_; wire = try ask("settings") ?? wire; loadPage() }
 func loadPage() { if page == "privacy" { loadPrivacy() } else if page == "room" { room = try ask("room") } else if page == "stars" { stars_ = none; stars_ = try ask("starred") ?? [] } }
 func loadPrivacy() { privacy = try ask("privacy") ?? privacy; blocked_ = try ask("blocked") ?? blocked_; audience = try ask("audience") }
@@ -28,13 +28,11 @@ component mePage() { column(gap: 0, align: .fill) { row { text(PAGES[page][1], 1
             group("Files") { setting("Fetch new files at once", sub: "Pictures, voice messages and small files, as they come") { toggle(wire.auto) { v in wire.auto = v; order("settings", [auto: v]) } }; setting("Fetch what is on the screen", sub: "Older pictures, when you see them") { toggle($set_.media) }; setting("Send pictures in high quality") { toggle(wire.hd) { v in wire.hd = v; order("settings", [hd: v]) } }; setting("Previews of links", sub: "To make one, this computer opens the page that you send.") { toggle(wire.previews) { v in wire.previews = v; order("settings", [previews: v]) } } } }
         else if page == "news" { group { setting("Notifications") { toggle($set_.tell) }; setting("Show what was written") { toggle($set_.words) }.disabled(not set_.tell); setting("With a sound") { toggle($set_.sound) }.disabled(not set_.tell) }; group { setting("Stay when the window is closed", sub: "Messages keep coming, and you are told.") { toggle($set_.stay) { v in app.stay(v) } } } }
         else if page == "room" { if room == none { row { gap(); ring(none, 24); gap() } } else {
-            group { setting("Pictures, films and files") { text(room.media.bytes(), 13.5).weight(600).digits() }; setting("Everything of WhatsAstra") { text(room.all.bytes(), 13.5).weight(600).digits() } }
+            group { setting("Pictures, films and files") { text(room.media.bytes(), 13.5).weight(600).digits() }; setting("Everything of this app") { text(room.all.bytes(), 13.5).weight(600).digits() } }
             row(gap: 8) { button("Remove those older than a month") { tidy(30, "") }; button("Remove all of them", style: .red) { tidy(0, "") }; gap() }; small("Only the files on this computer go. What is still at WhatsApp or on your phone can be fetched again.")
             if not room.chats.empty { group("By chat") { for r in room.chats { let x = r; row(gap: 10) { face(x.id, x.pic, x.name, x.tint, 32); text(plain_(x.name), 13.5).weight(600).lines(1).fillWidth(); small(x.size.bytes()).digits(); iconButton("trash", tip: "Remove its files") { tidy(0, x.id) } }.padding(14, 7) } } } } }
         else if page == "keys" { group { keyRow("Ctrl N", "New Chat"); keyRow("Ctrl F", "Search in this chat"); keyRow("Ctrl K", "Search everywhere"); keyRow("Ctrl Shift ] / [", "Next and last chat"); keyRow("Ctrl Shift U", "Mark as unread"); keyRow("Ctrl Shift M", "Mute"); keyRow("Ctrl E", "Archive"); keyRow("Ctrl I", "Info"); keyRow("Ctrl 1 … 5", "Chats, status, channels, calls, settings"); keyRow("↑", "Change your last message"); keyRow("Shift Enter", "New line") } }
-        else { column(gap: 10, align: .center) { appIcon(size: 92); text("WhatsAstra", 22).weight(600); small(t("Version {}", app.version)); text(t("WhatsAstra is a client for WhatsApp made for astraOS. It is not made by WhatsApp or Meta and has nothing to do with them. WhatsApp does not like other clients and can close accounts that use them."), 13).color(.text2).maxWidth(460); gap(4) }
-            group { setting("Calls", sub: "They ring here, and are answered on your phone.") {}; setting("Pictures to see once", sub: "They are only shown on your phone.") {} }
-            group("Free software in it") { setting("The engine", sub: "whatsastra-engine speaks with WhatsApp. It is free software under the GPL 3.0, since it is built with whatsmeow (MPL 2.0) and libsignal (GPL 3.0).") { button("Source") { board.ask("url", app.site() + "/licences") } } } }
+        else { infoBody() }
     }.padding(22, 6).padding(bottom: 30).maxWidth(680) }.fill().id("me" + page) }
 }.fill() }
 func saveMe(w) { try { mine_ = ask("me", w); net.name = mine_.name; hint_(t("Saved")) } catch e { oops(e) } }
@@ -44,20 +42,38 @@ func tidy(days, chat) { if not confirm("Remove the files from this computer?", "
 let STEPS = [["Open WhatsApp on your phone", "device-mobile"], ["Go to Settings, then Linked devices", "gear-six"], ["Press Link a device and point the camera at this code", "qr-code"]]
 component pairing() { let s = net.state
     stack { stack { gap() }.fill().background(app.dark ? gradient(#12261d, #101014, kind: "slant") : gradient(#e4f7ec, #f7f7fa, kind: "slant"))
-        if s in ["outdated", "banned", "broken", "twice", "replaced"] { nothing(s == "banned" ? "prohibit" : "warning-circle", s == "outdated" ? "This version is too old" : s == "banned" ? "WhatsApp has closed this account for now" : s == "twice" ? "WhatsAstra is already open" : s == "replaced" ? "Another program uses this link" : "WhatsAstra cannot go on", s == "outdated" ? "WhatsApp does not talk to it any more. Look for an update in the Market." : s == "banned" ? (net.text ?? "") : s == "twice" ? "" : s == "replaced" ? "Only one can be connected at a time." : (net.text ?? "")) { if s == "replaced" { button("Use it here", style: .main) { order("again") } } else if s == "broken" { button("Try again", style: .main) { falls = []; net = [state: "connecting"]; if engine == none { begin_() } else { order("again") } } } } }
+        if s in ["outdated", "banned", "broken", "twice", "replaced"] { nothing(s == "banned" ? "prohibit" : "warning-circle", s == "outdated" ? "This version is too old" : s == "banned" ? "WhatsApp has closed this account for now" : s == "twice" ? "WhatsApp (for astraOS) is already open" : s == "replaced" ? "Another program uses this link" : "WhatsApp (for astraOS) cannot go on", s == "outdated" ? "WhatsApp does not talk to it any more. Look for an update in the Market." : s == "banned" ? (net.text ?? "") : s == "twice" ? "" : s == "replaced" ? "Only one can be connected at a time." : (net.text ?? "")) { if s == "replaced" { button("Use it here", style: .main) { order("again") } } else if s == "broken" { button("Try again", style: .main) { falls = []; net = [state: "connecting"]; if engine == none { begin_() } else { order("again") } } } } }
         else { row(gap: 56) {
-            column(gap: 20) { appIcon(size: 72); text("WhatsAstra", 34).weight(750); text(t("Your WhatsApp chats, at home on astraOS."), 15).color(.text2)
+            column(gap: 20) { appIcon(size: 72).enter(.pop); column(gap: 2, align: .start) { text("WhatsApp", 34).weight(750); small(t("for astraOS")) }; text(t("Your WhatsApp chats, at home on astraOS."), 15).color(.text2)
                 column(gap: 14) { for i, x in STEPS { row(gap: 13) { stack { symbol(x[1], 19).color(#1fa855) }.size(38, 38).round(8).background(#1fa85522); text(x[0], 14.5).weight(500).maxWidth(270) } } }
-                button("Link with the phone number instead", style: .plain) { form = [kind: "code", phone: "", code: "", wrong: "", busy: false] }.offset(-15, 0) }.width(340)
-            column(gap: 14, align: .center) { stack { if code != none { qr(code.text, 308).id(code.text).enter(.fade) } else { column(gap: 14, align: .center) { if s == "late" { symbol("wifi-slash", 34).color(#8e8e93); text(t("Waiting for the network"), 13).color(#5b5b60); text(t("Show a new code"), 14).weight(600).color(#1fa855) } else if s == "pairing" { symbol("arrow-clockwise", 34).color(#8e8e93); text(t("Show a new code"), 14).weight(600).color(#1fa855) } else { ring(none, 34) } } } }.size(308, 308).round(14).background(#ffffff).shadow(34, 14, #00000030).onTap { if code == none and s in ["pairing", "late"] { net = [state: "connecting"]; order("again") } }; small("Not made by WhatsApp. Your chats stay between this computer, your phone and WhatsApp.").width(308) }
+                button("Link with the phone number instead", style: .plain) { form = [kind: "code", phone: "", code: "", wrong: "", busy: false] }.offset(-15, 0); small(t("Unofficial. Not affiliated with WhatsApp LLC or Meta.")); button("App Info", style: .plain) { open("info") }.offset(-15, 0) }.width(340)
+            column(gap: 14, align: .center) { stack { if code != none { qr(code.text, 308).id(code.text).enter(.fade) } else { column(gap: 14, align: .center) { if s == "late" { symbol("wifi-slash", 34).color(#8e8e93); text(t("Waiting for the network"), 13).color(#5b5b60); text(t("Show a new code"), 14).weight(600).color(#1fa855) } else if s == "pairing" { symbol("arrow-clockwise", 34).color(#8e8e93); text(t("Show a new code"), 14).weight(600).color(#1fa855) } else { ring(none, 34) } } } }.size(308, 308).round(14).background(#ffffff).shadow(34, 14, #00000030).onTap { if code == none and s in ["pairing", "late"] { net = [state: "connecting"]; order("again") } }; small("Your chats stay between this computer, your phone and WhatsApp.").width(308) }
         } }
     }.fill()
 }
 
+// What it is, who made what, and that WhatsApp did not
+let WHAT = [
+    ["Not affiliated", "This is not an official app. WhatsApp LLC and Meta Platforms, Inc. neither made, approve nor support it. “WhatsApp” and its logo are trademarks of WhatsApp LLC and only say which service the app connects to."],
+    ["Mind your account", "WhatsApp does not like other clients and can close accounts that use them."],
+    ["Made with whatsmeow", "The library that speaks with WhatsApp, by Tulir Asokan and its contributors (MPL 2.0), and in it libsignal by Signal (GPL 3)."],
+    ["What is kept where", "Your chats stay between this computer, your phone and WhatsApp. Nothing goes to anybody else."],
+    ["What it cannot do", "Calls ring here, and are answered on your phone. Pictures to see once are only shown there."],
+    ["Free software", "The engine is under the GNU GPL 3 or later. The icon belongs to WhatsApp LLC."],
+    ["Its old name", "Until version 1.2.1 this app was called WhatsAstra."]]
+component fact(name, words_) { column(gap: 3, align: .start) { text(name, 12.5).weight(600); text(words_, 12.5).color(.text2) }.fillWidth() }
+component infoBody() { column(gap: 14, align: .fill) {
+    row(gap: 14) { appIcon(size: 60).enter(.pop); column(gap: 2, align: .start) { text("WhatsApp (for astraOS)", 16).weight(650); small(t("Version {}", app.version)); small(t("An unofficial app, not affiliated with {}.", "WhatsApp LLC")) } }
+    column(gap: 13, align: .start) { for f in WHAT { fact(t(f[0]), t(f[1])) } }.padding(18, 16).round(14).background(.field).fillWidth()
+    row(gap: 9) { symbol("file-text", 16).color(.text2); text("Licences of everything in this app", 13) }.padding(10, 7).round(8).hover().press(0.97).onTap { let p = try app.program("LICENCES.txt"); if p != none { app.open(p) } }
+    for l in [["Source of this app", "https://github.com/tnuproject/whatsapp-for-astraos"], ["whatsmeow", "https://github.com/tulir/whatsmeow"], ["WhatsApp", "https://www.whatsapp.com"]] { row(gap: 9) { symbol("arrow-square-out", 16).color(.text2); text(l[0], 13) }.padding(10, 7).round(8).hover().press(0.97).onTap { app.open(l[1]) } }
+} }
+window info "App Info", width: 480, height: 620, minWidth: 380 { scroll { infoBody().padding(22).padding(top: 48) }.fill() }
+
 component toast() { let r = remark; row(gap: 10) { if r.bad { symbol("warning.fill", 16).color(#ff9f0a) }; text(r.text, 13).weight(550).lines(3).maxWidth(420); if r.act != none { button(r.act, style: .tint) { let f = r.run; remark = none; f() } } }.padding(16, 10).round(10).glass(.panel).border(.line, 1).shadow(20, 8) }
 func back_() { let k = set_.back; return k == "tint" ? .accent.fade(0.08) : k == "sky" ? (app.dark ? #10202e : #dcecf7) : k == "dusk" ? (app.dark ? #221a2c : #efe6f6) : .window }
 
-window main "WhatsAstra", width: 1120, height: 740, minWidth: 780, minHeight: 500 {
+window main "WhatsApp (for astraOS)", width: 1120, height: 740, minWidth: 780, minHeight: 500 {
     stack {
         if not inside() { pairing() }
         else {
@@ -66,7 +82,7 @@ window main "WhatsAstra", width: 1120, height: 740, minWidth: 780, minHeight: 50
                     if tab == "me" { mePage() } else if tab == "status" { if watch != none { watch_() } else { nothing("circle-dashed", "Status", "Choose somebody to see what they show today.") } }
                     else if talk != none { talk_().background(back_()); if panel != none { divider().width(1); panel_() } }
                     else if tab == "calls" { nothing("phone", "Calls", "Calls ring here too. You answer them on the phone.") }
-                    else { nothing("app", "WhatsAstra", tab == "channels" ? "Choose a channel." : "Choose a chat, or begin a new one.") }
+                    else { nothing("app", "WhatsApp (for astraOS)", tab == "channels" ? "Choose a channel." : "Choose a chat, or begin a new one.") }
                 }.fill().background(.window)
             }.fill()
         }
@@ -99,4 +115,6 @@ menu "View" {
     line()
     command("Larger text", keys: "cmd+plus", disabled: set_.size >= 20) { set_.size += 1 }
     command("Smaller text", keys: "cmd+minus", disabled: set_.size <= 12) { set_.size -= 1 }
+    line()
+    command("App Info", symbol: "info") { open("info") }
 }

@@ -87,7 +87,7 @@ func (e *Engine) connect() error {
 		e.state("online", "")
 		return nil
 	}
-	store.SetOSInfo("WhatsAstra (astraOS)", [3]uint32{27, 0, 0})
+	store.SetOSInfo("WhatsApp (for astraOS)", [3]uint32{27, 0, 0})
 	store.DeviceProps.PlatformType = waCompanionReg.DeviceProps_DESKTOP.Enum()
 	store.DeviceProps.RequireFullSync = proto.Bool(false)
 	box, err := sqlstore.New(e.ctx, "sqlite", "file:"+filepath.Join(e.dir, "keys.db")+pragmas, logger{"keys"})

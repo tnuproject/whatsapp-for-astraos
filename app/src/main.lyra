@@ -1,4 +1,4 @@
-app "WhatsAstra"
+app "WhatsApp (for astraOS)"
 // A client for WhatsApp that is at home on astraOS. It is not made by WhatsApp.
 
 /// How we stand with WhatsApp: connecting, pairing, syncing, online, late, outdated, replaced, banned, out, broken, twice.

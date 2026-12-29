@@ -1,4 +1,4 @@
-// WhatsAstra's engine: it talks to WhatsApp for the app in Lyra.
+// The engine of WhatsApp (for astraOS): it talks to WhatsApp for the app in Lyra.
 //
 //	whatsastra-engine FOLDER [--demo]
 //
