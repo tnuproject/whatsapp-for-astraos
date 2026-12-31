@@ -1,3 +1,4 @@
+Close chat = Chat schließen
 New message = Neue Nachricht
 {} reacted {} to: {} = {} hat mit {} reagiert auf: {}
 Video call. Answer on your phone. = Videoanruf. Nimm ihn am Telefon an.

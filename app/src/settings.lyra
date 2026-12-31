@@ -105,6 +105,7 @@ menu "Chat" {
     line()
     command("Mark as unread", symbol: "circle", keys: "cmd+shift+u", disabled: c == none) { order("unread", [chat: c.id, on: true]) }
     command(c?.muted == true ? "Unmute" : "Mute…", symbol: "bell-slash", keys: "cmd+shift+m", disabled: c == none) { if c.muted { order("mute", [chat: c.id, till: 0]) } else { form = [kind: "mute", chat: c.id] } }
+    command("Close chat", symbol: "caret-left", keys: "cmd+shift+w", disabled: c == none) { shut() }
     command(c?.archived == true ? "Unarchive" : "Archive", symbol: "archive", keys: "cmd+e", disabled: c == none) { order("archive", [chat: c.id, on: not c.archived]); shut() }
 }
 menu "View" {

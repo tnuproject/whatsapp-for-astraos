@@ -88,6 +88,7 @@ component callBox() { let l = callable(); column(gap: 1, align: .fill) { for i, 
 func under(c) { let g = talk.group; if c.typing != none { return doing(c) }; if c.kind == "person" { return c.mine ? t("Notes to yourself") : lastSeen(c.id) }; if g != none { let l = g.people.map({ it.me ? t("You") : plain_(it.name).before(" ") }); return l.take(8).join(", ") + (l.count > 8 ? " …" : "") }; if c.kind == "channel" { return t("Channel") }; return "" }
 component head_() { let c = talk.row; let s = under(c)
     row(gap: 10) {
+        iconButton("caret-left", tip: "Close chat") { shut() }.offset(-6, 0)
         row(gap: 11) { face(c.id, c.pic, c.name, c.tint, 34, c.kind); column(gap: 0) { row(gap: 5) { text(c.mine ? t("{} (you)", plain_(c.name)) : plain_(c.name), 14.5).weight(600).lines(1); if c.muted { symbol("bell-slash", 13).color(.text3) }; if c.timer > 0 { symbol("timer", 14).color(.text3).tip(t("New messages vanish after {}", span(c.timer))) } }; if s != "" { text(s, 11.5).lines(1).color(c.typing != none or seen_[c.id]?.online == true and c.kind == "person" ? .accent : .text2) } } }.fillWidth().press(0.99).onTap { if panel != none { panel = none } else { spawn { about_(talk.id) } } }
         iconButton("magnifying-glass", tip: "Search in this chat", on: seek != none) { seek = seek == none ? [text: "", hits: [], i: 0] : none }
         iconButton("sidebar-simple", tip: "Info", on: panel != none) { if panel != none { panel = none } else { spawn { about_(talk.id) } } }
