@@ -247,6 +247,8 @@ type Media struct {
 	Gif   bool      `json:"gif,omitempty"`
 	Moves bool      `json:"moves,omitempty"`
 	Lost  bool      `json:"lost,omitempty"` // it is not on the servers any more
+	Round bool      `json:"round,omitempty"` // a film of oneself, shown as a circle
+	Once  bool      `json:"once,omitempty"` // whoever gets it can look at it one time
 }
 
 // Link is what a page says of itself.

@@ -592,6 +592,29 @@ func TestLine(t *testing.T) {
 	}
 }
 
+// A film of oneself is a square, and goes out as what WhatsApp draws in a circle; one to look at once says so.
+func TestRoundAndOnce(t *testing.T) {
+	e := open(t)
+	if _, err := e.run("ffmpeg", "-version"); err != nil {
+		t.Skip("no ffmpeg")
+	}
+	v := filepath.Join(t.TempDir(), "a.mp4")
+	if _, err := e.run("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=10:duration=2", "-pix_fmt", "yuv420p", v); err != nil {
+		t.Fatal(err)
+	}
+	m, err := e.pack(num(11), v, "note", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := m.Data.Media; m.Kind != "film" || !d.Round || d.W != 480 || d.H != 480 || d.Secs < 1.5 {
+		t.Errorf("%s %+v", m.Kind, d)
+	}
+	l := ask(t, e, "communities").([]any)
+	if len(l) != 1 || len(dig(t, l[0], "groups").([]any)) < 1 || dig(t, l[0], "groups", 0, "main") != true {
+		t.Errorf("%v", l)
+	}
+}
+
 // What ffmpeg says in words is what ffprobe says in numbers.
 func TestSaid(t *testing.T) {
 	e := open(t)

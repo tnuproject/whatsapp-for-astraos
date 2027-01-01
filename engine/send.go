@@ -439,6 +439,9 @@ func init() {
 				if err != nil {
 					return nil, err
 				}
+				if a.b("once") && (m.Kind == "photo" || m.Kind == "film" && !m.Data.Media.Round) {
+					m.Data.Media.Once = true
+				}
 				if i == 0 {
 					e.answer(m, a)
 				}

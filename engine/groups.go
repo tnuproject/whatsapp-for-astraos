@@ -707,6 +707,29 @@ func init() {
 				return err
 			})
 		},
+		// communities: each with the chats of the groups in it that one is in
+		"communities": func(e *Engine, _ Args) (any, error) {
+			o := []M{}
+			for _, c := range e.db.chats("WHERE kind = 'group' AND away = 0 ORDER BY time DESC") {
+				g := e.group(c.ID)
+				if g == nil || !g.Whole {
+					continue
+				}
+				l := []M{}
+				for _, x := range e.db.chats("WHERE parent = ? AND away = 0 ORDER BY time DESC", c.ID) {
+					r, n := e.chatRow(x), e.group(x.ID)
+					if r["main"] = n != nil && n.Main; n != nil && n.Main {
+						l = append([]M{r}, l...)
+					} else {
+						l = append(l, r)
+					}
+				}
+				r := e.chatRow(c)
+				r["groups"], r["people"] = l, len(g.People)
+				o = append(o, r)
+			}
+			return o, nil
+		},
 		// community {chat}: the groups in it
 		"community": func(e *Engine, a Args) (any, error) {
 			o := []M{}

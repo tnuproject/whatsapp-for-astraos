@@ -668,7 +668,11 @@ func (e *Engine) pack(chat, path, as, text string, hd bool) (*Msg, error) {
 		if d.Path, d.Hash, d.Size, err = e.adopt(t, ".webp"); err != nil {
 			return nil, err
 		}
-	case "film", "gif":
+	case "film", "gif", "note":
+		d.Round = as == "note"
+		if d.Round {
+			m.Text = ""
+		}
 		if err := e.film(d, path, tmp(".mp4"), as == "gif"); err != nil {
 			return nil, err
 		}
@@ -731,7 +735,10 @@ func (e *Engine) film(d *Media, path, t string, gif bool) error {
 	if !gif {
 		a = append(a, "-map", "0:a:0?")
 	}
-	if p.Film == "h264" && (p.Sound == "" || p.Sound == "aac") && strings.Contains(p.Format, "mp4") && max(p.W, p.H) <= 1920 && !gif {
+	if d.Round {
+		// (a square from the middle, a minute at most)
+		a = append(a, "-t", "60", "-vf", "crop='min(iw,ih)':'min(iw,ih)',scale=480:480,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-c:a", "aac", "-b:a", "96k", "-ac", "1")
+	} else if p.Film == "h264" && (p.Sound == "" || p.Sound == "aac") && strings.Contains(p.Format, "mp4") && max(p.W, p.H) <= 1920 && !gif {
 		a = append(a, "-c", "copy")
 	} else {
 		a = append(a, "-vf", "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))',scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-c:a", "aac", "-b:a", "128k", "-ac", "2")
@@ -854,6 +861,17 @@ func (e *Engine) composeFile(c *whatsmeow.Client, m *Msg, ctx *waE2E.ContextInfo
 	case "file":
 		x.DocumentMessage = &waE2E.DocumentMessage{URL: &u.URL, DirectPath: &u.DirectPath, MediaKey: u.MediaKey, FileEncSHA256: u.FileEncSHA256, FileSHA256: u.FileSHA256, FileLength: n, MediaKeyTimestamp: at,
 			Mimetype: &d.Mime, FileName: &d.Name, Title: &d.Name, JPEGThumbnail: thumb, Caption: text, ContextInfo: ctx}
+	}
+	if d.Round && x.VideoMessage != nil {
+		x.PtvMessage, x.VideoMessage = x.VideoMessage, nil
+	}
+	if d.Once {
+		if x.ImageMessage != nil {
+			x.ImageMessage.ViewOnce = proto.Bool(true)
+		} else if x.VideoMessage != nil {
+			x.VideoMessage.ViewOnce = proto.Bool(true)
+		}
+		x = &waE2E.Message{ViewOnceMessageV2: &waE2E.FutureProofMessage{Message: x}}
 	}
 	return x, u.Handle, nil
 }

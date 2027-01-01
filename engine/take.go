@@ -99,7 +99,7 @@ func (e *Engine) content(m *waE2E.Message) (kind, text string, d Data) {
 		if x == nil {
 			x = m.PtvMessage
 		}
-		d.Media = &Media{Mime: x.GetMimetype(), Hash: hex.EncodeToString(x.GetFileSHA256()), Size: int64(x.GetFileLength()), W: int(x.GetWidth()), H: int(x.GetHeight()), Secs: float64(x.GetSeconds()), Gif: x.GetGifPlayback(), Thumb: e.thumb(x.GetJPEGThumbnail())}
+		d.Media = &Media{Mime: x.GetMimetype(), Hash: hex.EncodeToString(x.GetFileSHA256()), Size: int64(x.GetFileLength()), W: int(x.GetWidth()), H: int(x.GetHeight()), Secs: float64(x.GetSeconds()), Gif: x.GetGifPlayback(), Round: m.PtvMessage != nil, Thumb: e.thumb(x.GetJPEGThumbnail())}
 		return "film", x.GetCaption(), d
 	case m.AudioMessage != nil:
 		x := m.AudioMessage

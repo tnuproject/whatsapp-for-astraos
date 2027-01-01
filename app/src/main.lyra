@@ -24,7 +24,7 @@ state calling = none
 state calls_ = []
 state status_ = [mine: [], others: []]
 state watch = none              // the status that is being looked at
-save set_ = [stay: true, tell: true, words: true, sound: true, enter: true, size: 14, back: "plain", media: true]
+save set_ = [stay: true, tell: true, words: true, sound: true, enter: true, size: phone_ ? 16 : 14, back: "plain", media: true]
 var stale = false
 var oldStatus = false
 
@@ -51,7 +51,7 @@ every 0.25 {
 
 /// What is before the eyes, so that messages count as read and others see one online.
 state front = false
-func front_() { if engine != none { order("front", [on: front, chat: front and talk != none and tab in ["chats", "channels"] ? talk.id : ""]) } }
+func front_() { if engine != none { order("front", [on: front, chat: front and talk != none and talks() ? talk.id : ""]) } }
 
 func inside() { return net.me != none and not (net.state in ["pairing", "outdated", "banned", "broken", "twice", "out"]) }
 func me() { return net.me ?? "" }
@@ -64,7 +64,7 @@ func loadChats() {
     if r == none or (tab == "channels" ? "channels" : filter) != which { return }
     chats = r.chats; counts = [archived: r.archived, archivedUnread: r.archivedUnread, unread: r.unread]
     if talk != none { let c = chats.find({ it.id == talk.id }); if c != none { talk.row = c } }
-    badge_()
+    badge_(); also_()
 }
 /// One row changed.
 func row_(c) {
@@ -79,7 +79,7 @@ func typed(m) {
     if c != none { c.typing = w; c.typingWhat = m.what }
     if talk != none and talk.id == m.chat { talk.row.typing = w; talk.row.typingWhat = m.what }
 }
-func go_(t_) { if tab == t_ { return }; let was = tab; tab = t_; find = ""; found = none; if t_ in ["chats", "channels"] and (was == "channels" or t_ == "channels") { chats = []; stale = true; shut() }; if t_ == "calls" { shut(); spawn { loadCalls() } }; if t_ == "status" { oldStatus = true } else { watch = none }; if t_ == "me" { spawn { loadMe() } }; front_() }
+func go_(t_) { if tab == t_ { return }; let was = tab; tab = t_; find = ""; found = none; if phone_ { also_() } else if t_ in ["chats", "channels"] and (was == "channels" or t_ == "channels") { chats = []; stale = true; shut() }; if t_ == "calls" { if not phone_ { shut() }; spawn { loadCalls() } }; if t_ == "status" { oldStatus = true } else { watch = none }; if t_ == "me" { spawn { loadMe() } }; front_() }
 
 /// Somebody wrote while one looks elsewhere.
 func tell(m) {
@@ -87,7 +87,7 @@ func tell(m) {
     let g = gist(m); let id = m.chat
     var s = set_.words ? g.text : t("New message")
     if m.emoji != none { s = t("{} reacted {} to: {}", m.who, m.emoji, g.text) } else if m.group == true and m.who != none and set_.words { s = m.who + ": " + s }
-    notify(m.title, s, symbol: "chat-circle-dots.fill", image: m.pic ?? "", quiet: not set_.sound, buttons: ["Mark as read": { order("read", [chat: id]) }]) { open("main"); go_("chats"); go(id) }
+    notify(m.title, s, symbol: "chat-circle-dots.fill", image: m.pic ?? "", quiet: not set_.sound, buttons: ["Mark as read": { order("read", [chat: id]) }]) { open("main"); home_("chats"); go(id) }
 }
 func rings(m) {
     if m.over == true { if calling != none and calling.id == m.id { calling = none }; if tab == "calls" { spawn { loadCalls() } }; return }
@@ -100,6 +100,6 @@ func address(u) {
     let v = u.after("?")
     let get = { k in let p = v.split("&").find({ it.starts(k + "=") }); p == none ? "" : p.after("=").replace("+", " ").unurl() }
     if u.has("chat.whatsapp.com/") { join_(u) } else if u.has("/channel/") { spawn { try { let c = ask("findchannel", [link: u]); form = [kind: "channel", row: c] } catch e { oops(e) } } }
-    else { let n = u.has("phone=") ? get("phone") : u.after("wa.me/").before("?").before("/"); if n.trim() != "" { spawn { try { let p = ask("number", [phone: n]); go_("chats"); go(p.id); if u.has("text=") { words = get("text") } } catch e { oops(e) } } } }
+    else { let n = u.has("phone=") ? get("phone") : u.after("wa.me/").before("?").before("/"); if n.trim() != "" { spawn { try { let p = ask("number", [phone: n]); home_("chats"); go(p.id); if u.has("text=") { words = get("text") } } catch e { oops(e) } } } }
 }
 func link_(u) { if u.starts("wa:") { person(u.after("wa:")) } else if u.has("wa.me/") or u.has("chat.whatsapp.com/") or u.has("whatsapp.com/channel/") { address(u) } else { board.ask("url", u) } }
