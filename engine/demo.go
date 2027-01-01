@@ -234,6 +234,9 @@ func (e *Engine) stage() {
 	a := &Group{ID: "120363000000000006@g.us", Name: "Via Roma 12: announcements", Parent: c.ID, Main: true, Announce: true, Owner: giulia, Made: c.Made, People: c.People}
 	e.keepGroup(a)
 	say(a.ID, giulia, 5*hour, "text", "The lift is being repaired *tomorrow morning*", Data{})
+	b := &Group{ID: "120363000000000007@g.us", Name: "Courtyard and garden", Parent: c.ID, Owner: luca, Made: c.Made, People: c.People}
+	e.keepGroup(b)
+	say(b.ID, luca, 50*hour, "text", "The roses are out 🌹", Data{})
 
 	// a channel
 	e.db.needs(demoChannel)

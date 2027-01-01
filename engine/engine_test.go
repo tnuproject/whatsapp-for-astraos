@@ -358,6 +358,10 @@ func TestUnite(t *testing.T) {
 func TestDemo(t *testing.T) {
 	e := open(t)
 	e.stage()
+	all := ask(t, e, "communities").([]any)
+	if len(all) != 1 || len(dig(t, all[0], "groups").([]any)) < 2 || dig(t, all[0], "groups", 0, "main") != true {
+		t.Errorf("%v", all)
+	}
 	for _, f := range []string{"", "unread", "groups", "liked", "archived", "channels"} {
 		l := dig(t, ask(t, e, "chats", "filter", f), "chats").([]any)
 		if len(l) == 0 {
@@ -608,10 +612,6 @@ func TestRoundAndOnce(t *testing.T) {
 	}
 	if d := m.Data.Media; m.Kind != "film" || !d.Round || d.W != 480 || d.H != 480 || d.Secs < 1.5 {
 		t.Errorf("%s %+v", m.Kind, d)
-	}
-	l := ask(t, e, "communities").([]any)
-	if len(l) != 1 || len(dig(t, l[0], "groups").([]any)) < 1 || dig(t, l[0], "groups", 0, "main") != true {
-		t.Errorf("%v", l)
 	}
 }
 
