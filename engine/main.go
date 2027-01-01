@@ -1,6 +1,6 @@
 // The engine of WhatsApp (for astraOS): it talks to WhatsApp for the app in Lyra.
 //
-//	whatsastra-engine FOLDER [--demo]
+//	whatsastra-engine FOLDER [--demo] [--ffmpeg PROGRAM]
 //
 // Each line on the standard input is an order in JSON, {"ask": 1, "do": "chats", …};
 // each line on the standard output is an answer, {"ask": 1, "ok": …} or {"ask": 1, "bad": "…"},
@@ -42,6 +42,7 @@ type Engine struct {
 	say  sync.Mutex
 	out  *bufio.Writer
 	mute bool // nobody listens (tests)
+	tool string // ffmpeg, where it is not on the way (phones)
 	news []M  // what was said, for tests
 
 	mu     sync.Mutex
@@ -207,10 +208,20 @@ func main() {
 		return
 	}
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "whatsastra-engine FOLDER [--demo]")
+		fmt.Fprintln(os.Stderr, "whatsastra-engine FOLDER [--demo] [--ffmpeg PROGRAM]")
 		os.Exit(2)
 	}
-	demo := len(os.Args) > 2 && os.Args[2] == "--demo"
+	demo, tool := false, ""
+	for i := 2; i < len(os.Args); i++ {
+		switch os.Args[i] {
+		case "--demo":
+			demo = true
+		case "--ffmpeg":
+			if i++; i < len(os.Args) {
+				tool = os.Args[i]
+			}
+		}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 	if demo {
@@ -230,6 +241,7 @@ func main() {
 		fmt.Println(string(b))
 		os.Exit(1)
 	}
+	e.tool = tool
 	if demo {
 		e.stage()
 	}

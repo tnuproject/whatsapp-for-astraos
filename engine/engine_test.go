@@ -591,3 +591,31 @@ func TestLine(t *testing.T) {
 		t.Fatalf("no such order: %v", m)
 	}
 }
+
+// What ffmpeg says in words is what ffprobe says in numbers.
+func TestSaid(t *testing.T) {
+	e := open(t)
+	if _, err := e.run("ffmpeg", "-version"); err != nil {
+		t.Skip("no ffmpeg")
+	}
+	d := t.TempDir()
+	a, b, o := filepath.Join(d, "a.mp4"), filepath.Join(d, "b.mp4"), filepath.Join(d, "c.ogg")
+	for _, l := range [][]string{
+		{"-f", "lavfi", "-i", "testsrc=size=640x360:rate=10:duration=2", "-f", "lavfi", "-i", "sine=duration=2", "-pix_fmt", "yuv420p", a},
+		{"-display_rotation", "90", "-i", a, "-c", "copy", b},
+		{"-f", "lavfi", "-i", "sine=duration=3", "-ar", "48000", "-c:a", "libopus", o},
+	} {
+		if _, err := e.run("ffmpeg", append([]string{"-v", "error", "-y"}, l...)...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, f := range []string{a, b, o} {
+		e.tool = ""
+		p, err := e.probe(f)
+		e.tool = "ffmpeg"
+		q, err1 := e.probe(f)
+		if err != nil || err1 != nil || p.W != q.W || p.H != q.H || p.Film != q.Film || p.Sound != q.Sound || p.Format != q.Format || math3(p.Secs-q.Secs) > 0.1 {
+			t.Errorf("%s: %+v, in words %+v", filepath.Base(f), p, q)
+		}
+	}
+}

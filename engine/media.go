@@ -294,6 +294,9 @@ func (e *Engine) beg(c *whatsmeow.Client, m *Msg, key []byte) (string, error) {
 func (e *Engine) run(prog string, args ...string) ([]byte, error) {
 	ctx, stop := context.WithTimeout(e.ctx, 20*time.Minute)
 	defer stop()
+	if prog == "ffmpeg" && e.tool != "" {
+		prog = e.tool
+	}
 	c := exec.CommandContext(ctx, prog, args...)
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	var out, bad bytes.Buffer
@@ -317,8 +320,60 @@ type probe struct {
 	Format      string
 }
 
+// what ffmpeg says of a file when it is given nothing to do
+var saysLong = regexp.MustCompile(`Duration: (\d+):(\d+):(\d+(?:\.\d+)?)`)
+var saysFrom = regexp.MustCompile(`(?m)^Input #0, (\S+), from`)
+var saysFilm = regexp.MustCompile(`(?m)^\s*Stream #0:\d+.*?: Video: (\w+)[^\n]*?, (yuv\w+|gray\w*|rgb\w*|gbr\w*|pal8|bgr\w*|nv\w+|p0\w+)[^\n]*?, (\d{2,5})x(\d{2,5})([^\n]*)`)
+var saysSound = regexp.MustCompile(`(?m)^\s*Stream #0:\d+.*?: Audio: (\w+)`)
+var saysTurn = regexp.MustCompile(`rotation of (-?\d+(?:\.\d+)?) degrees`)
+
+// said reads that: where ffprobe is not (phones), ffmpeg alone has to do.
+func said(s string) (p probe) {
+	if m := saysLong.FindStringSubmatch(s); m != nil {
+		h, _ := strconv.ParseFloat(m[1], 64)
+		n, _ := strconv.ParseFloat(m[2], 64)
+		x, _ := strconv.ParseFloat(m[3], 64)
+		p.Secs = h*3600 + n*60 + x
+	}
+	if m := saysFrom.FindStringSubmatch(s); m != nil {
+		p.Format = m[1]
+	}
+	for _, m := range saysFilm.FindAllStringSubmatch(s, -1) {
+		if strings.Contains(m[5], "attached pic") {
+			continue
+		}
+		p.Film = m[1]
+		p.W, _ = strconv.Atoi(m[3])
+		p.H, _ = strconv.Atoi(m[4])
+		if m[2] != "yuv420p" && m[2] != "yuvj420p" {
+			p.Film += "/" + m[2]
+		}
+		if t := saysTurn.FindStringSubmatch(s); t != nil {
+			f, _ := strconv.ParseFloat(t[1], 64)
+			p.Turn = int(math.Abs(f)) % 360
+		}
+		break
+	}
+	if m := saysSound.FindStringSubmatch(s); m != nil {
+		p.Sound = m[1]
+	}
+	if p.Turn == 90 || p.Turn == 270 {
+		p.W, p.H = p.H, p.W
+	}
+	return p
+}
+
 func (e *Engine) probe(path string) (probe, error) {
 	var p probe
+	if e.tool != "" {
+		ctx, stop := context.WithTimeout(e.ctx, time.Minute)
+		defer stop()
+		b, _ := exec.CommandContext(ctx, e.tool, "-hide_banner", "-i", path).CombinedOutput() // (it always complains that nothing is asked for)
+		if p = said(string(b)); p.Format == "" {
+			return p, word("This file cannot be read")
+		}
+		return p, nil
+	}
 	b, err := e.run("ffprobe", "-v", "error", "-of", "json", "-show_format", "-show_streams", path)
 	if err != nil {
 		return p, err

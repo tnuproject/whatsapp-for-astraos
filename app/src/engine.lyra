@@ -11,6 +11,7 @@ func begin_() {
     if p == none { net = [state: "broken", text: t("WhatsApp (for astraOS) does not run on this kind of computer")]; return }
     let l = [p, files.path("app:engine")]
     if demo { l.add("--demo") }
+    let f = try app.program("ffmpeg"); if f != none { l.add("--ffmpeg"); l.add(f) }   // (a phone has none of its own)
     try { engine = process.start(l, onEnd: { c in ended(c) }) { s in hear(s) } } catch e { net = [state: "broken", text: t(e)] }
 }
 func ended(c) {

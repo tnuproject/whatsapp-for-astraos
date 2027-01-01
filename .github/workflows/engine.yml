@@ -62,3 +62,40 @@ jobs:
           name: engine
           path: build/
       - run: go test -race -timeout 10m ./...
+  # the same for phones with astraOS, with the NDK of Android; and ffmpeg, which a phone does not have
+  phone:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: aarch64, go: arm64 }
+          - { arch: x86_64, go: amd64 }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: engine/go.sum
+      - run: echo "NDK=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" >> $GITHUB_ENV
+      - id: had
+        uses: actions/cache@v5
+        with:
+          path: ff
+          key: ffmpeg-${{ matrix.arch }}-${{ hashFiles('engine/ffmpeg.sh') }}
+      - name: ffmpeg
+        if: steps.had.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends nasm ninja-build cmake pkg-config > /dev/null
+          bash engine/ffmpeg.sh ${{ matrix.arch }} ff
+      - name: Engine
+        working-directory: engine
+        run: |
+          B="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          CC="$B/${{ matrix.arch }}-linux-android29-clang" CGO_ENABLED=1 GOOS=android GOARCH=${{ matrix.go }} go build -trimpath -ldflags "-s -w -extldflags=-Wl,-z,max-page-size=16384" -o ../ff/whatsastra-engine .
+          "$B/llvm-readelf" -hld ../ff/whatsastra-engine | grep -E "Type:|NEEDED|LOAD" | head; ls -l ../ff
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phone-${{ matrix.arch }}
+          path: ff/
