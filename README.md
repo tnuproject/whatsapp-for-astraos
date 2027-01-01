@@ -10,7 +10,8 @@ Market is still `whatsastra`, so that those who have it get the new versions.
 > neither made, approve nor support it. "WhatsApp" and its logo are trademarks of WhatsApp LLC; they are
 > used here only to say which service the app connects to.
 
-- `app/` is the app, written in Lyra.
+- `app/` is the app, written in Lyra. `app/phone/` is what is different on a phone: laid out like WhatsApp for Android,
+  in the dress of astraOS Mobile.
 - `engine/` is a program in Go that talks to WhatsApp, with [whatsmeow](https://github.com/tulir/whatsmeow).
   The app starts it and speaks to it in lines of JSON over a pipe; the two share nothing else.
 
@@ -26,7 +27,11 @@ forwarding, drafts, search; groups, communities, channels and status; disappeari
 messages; contacts, blocking, privacy and profile; notifications and quiet chats.
 
 Calls ring and can be refused, but not taken: whatsmeow has no sound or picture for them.
-Pictures that may be seen once are seen on the phone.
+Pictures to see once and round films of oneself can be sent; those that come and may be
+seen once are seen on the phone that has WhatsApp.
+
+On a phone with astraOS Mobile it is the same app: a linked one, not the first. Another phone with WhatsApp
+stays the one that the number belongs to.
 
 ## The engine
 
@@ -44,7 +49,8 @@ it can read the chats), `chats.db`, `media`, `faces`. Unlinking deletes it all.
 
     bash pack.sh OUT.apkg KEY [SYSTEM...]
 
-packs `app/` with the engines for Linux from `app/bin` (x86_64 and 64-bit ARM) and signs it. The words are
+packs `app/` with the engines for Linux from `app/bin` (x86_64 and 64-bit ARM) and signs it. For phones `mobile/apps.py` of astraOS does it, with the engine and ffmpeg for
+Android in `app/phone/bin/android-aarch64` (the same workflow builds them). The words are
 English in the source; `app/lang` has them in Italian, French, German, Spanish and Portuguese.
 
 ## Licences
