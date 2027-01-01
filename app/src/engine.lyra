@@ -8,7 +8,7 @@ let demo = app.env("WHATSASTRA_DEMO") == "1"
 
 func begin_() {
     let p = app.program("whatsastra-engine")
-    if p == none { net = [state: "broken", text: t("WhatsApp (for astraOS) does not run on this kind of computer")]; return }
+    if p == none { net = [state: "broken", text: t(phone_ ? "WhatsApp (for astraOS) does not run on this kind of phone" : "WhatsApp (for astraOS) does not run on this kind of computer")]; return }
     let l = [p, files.path("app:engine")]
     if demo { l.add("--demo") }
     let f = try app.program("ffmpeg"); if f != none { l.add("--ffmpeg"); l.add(f) }   // (a phone has none of its own)

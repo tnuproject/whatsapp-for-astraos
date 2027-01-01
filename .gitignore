@@ -3,3 +3,4 @@ build/
 engine/vendor/
 engine/whatsastra-engine*
 app/bin/
+app/phone/bin/

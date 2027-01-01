@@ -23,8 +23,8 @@ component chatMenu(c) {
     if c.kind == "channel" { command("Unfollow", symbol: "user-minus", red: true) { unfollow(c) } }
     else { command("Clear chat…", symbol: "eraser", red: true) { clear_(c) }; if c.kind == "group" and not c.away { command("Leave group…", symbol: "sign-out", red: true) { leave_(c) } } else { command("Delete chat…", symbol: "trash", red: true) { remove_(c) } } }
 }
-func clear_(c) { if confirm(t("Clear the chat with “{}”?", plain_(c.name)), "The messages go from this computer and from your phone. Starred messages stay.", yes: "Clear", red: true) { order("clear", [chat: c.id, keep: true]) } }
-func remove_(c) { if confirm(t("Delete the chat with “{}”?", plain_(c.name)), "It goes from this computer and from your phone.", yes: "Delete", red: true) { if at == c.id { shut() }; order("remove", [chat: c.id]) } }
+func clear_(c) { if confirm(t("Clear the chat with “{}”?", plain_(c.name)), "The messages go from here and from your other devices. Starred messages stay.", yes: "Clear", red: true) { order("clear", [chat: c.id, keep: true]) } }
+func remove_(c) { if confirm(t("Delete the chat with “{}”?", plain_(c.name)), "It goes from here and from your other devices.", yes: "Delete", red: true) { if at == c.id { shut() }; order("remove", [chat: c.id]) } }
 func leave_(c) { if confirm(t("Leave “{}”?", plain_(c.name)), "Only the admins are told. You can come back with an invitation.", yes: "Leave", red: true) { order("leave", [chat: c.id]) } }
 func unfollow(c) { if confirm(t("Unfollow “{}”?", plain_(c.name)), "", yes: "Unfollow", red: true) { if at == c.id { shut() }; order("follow", [chat: c.id, on: false]) } }
 
@@ -44,7 +44,7 @@ func fresh_() { form = [kind: "new", list: none, find: "", what: "", picks: [], 
 component newRow(sign, name, run) { row(gap: 11) { stack { symbol(sign, z(19)).color(.onAccent) }.size(40, 40).round(20).background(.accent); text(name, z(13.5)).weight(600).fillWidth() }.padding(9, 7).round(8).hover().onTap { run() } }
 component newSide() { let f = form
     newTop(f)
-    if f.what == "number" { column(gap: 10, align: .fill) { small("Write the number with the code of the country."); field($f.phone, hint: "+39 …").focus().id("phone"); field($f.first, hint: "First name"); field($f.last, hint: "Last name"); row { gap(); button("Start a chat", style: .main, disabled: f.phone.trim().count < 6 or f.busy) { number_(f) } }; small("With a name the person is also kept in the contacts of your phone.") }.padding(14, 4); gap() }
+    if f.what == "number" { column(gap: 10, align: .fill) { small("Write the number with the code of the country."); field($f.phone, hint: "+39 …").focus().id("phone"); field($f.first, hint: "First name"); field($f.last, hint: "Last name"); row { gap(); button("Start a chat", style: .main, disabled: f.phone.trim().count < 6 or f.busy) { number_(f) } }; small(phone_ ? "With a name the person is also kept in your contacts at WhatsApp." : "With a name the person is also kept in the contacts of your phone.") }.padding(14, 4); gap() }
     else {
         row { search($f.find) }.padding(12, 0).padding(bottom: 8)
         if f.what != "" {

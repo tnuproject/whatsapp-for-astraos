@@ -10,6 +10,8 @@ func wide() { return win.width - 322 - (panel != none ? 311 : 0) }
 /// The pictures of a chat at its page, and among all of them.
 func small_() { return 64 }
 func tile_() { return 92 }
+/// How high a list in a sheet may be.
+func tall(h) { return h }
 func bubbleW() { return max(200, min(560, (wide() - 60) * 0.74)) }
 /// Where a chat may be open.
 func talks() { return tab in ["chats", "channels"] }
@@ -87,6 +89,10 @@ component dock_() { divider(); row(gap: 0, spread: .between) { dockItem("chats",
 
 component newTop(f) { row(gap: 2) { gap(82); text(f.what == "group" ? "New Group" : f.what == "community" ? "New Community" : f.what == "number" ? "New Contact" : "New Chat", 15).weight(600).lines(1).fillWidth(); iconButton("x", tip: "Close") { form = none } }.height(52).padding(right: 10) }
 
+func back_() { let k = set_.back; return k == "tint" ? .accent.fade(0.08) : k == "sky" ? (app.dark ? #10202e : #dcecf7) : k == "dusk" ? (app.dark ? #221a2c : #efe6f6) : .window }
+component meFields(m) { group { setting("Name", sub: "What people see who do not have you in their contacts.") { field($m.name, onEnter: { saveMe([name: m.name.trim()]) }).width(230) }; setting("About") { field($m.about, onEnter: { saveMe([about: m.about.trim()]) }).width(300) } } }
+component grounds() { }
+component hereRow(f) { }
 component panelTop(name, back = none) { row(gap: 4) { if back != none { iconButton("caret-left", tip: "Back") { back() } } else { gap(8) }; text(name, 14.5).weight(600).lines(1).fillWidth(); iconButton("x", tip: "Close") { panel = none } }.height(52).padding(8, 0) }
 
 component panel_() { stack { panelBody() }.width(310).fillHeight() }

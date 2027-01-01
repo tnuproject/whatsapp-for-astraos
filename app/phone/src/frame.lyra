@@ -1,0 +1,442 @@
+// How WhatsApp lies on a phone: laid out like the one for Android, in the dress of astraOS.
+// (On a computer app/src/frame.lyra stands here; both have the same names.)
+let phone_ = true
+let EDGE = 0
+/// Letters and pictures are a little larger here: one reads them at arm's length and touches them with a thumb.
+func z(n) { return n * 1.16 }
+/// So much is free under what one can scroll: the last line goes above the glass.
+func under_() { return bar_() ? app.bottom + 84 : app.bottom + 16 }
+func wide() { return win.width }
+func tall(h) { return min(win.height * 0.56, h * 1.5) }
+func bubbleW() { return min(460, win.width * 0.8) }
+func small_() { return (win.width - 24 - 24 - 18) / 4 }
+func tile_() { return (win.width - 24 - 8) / 3 }
+func talks() { return true }
+func home_(c) { panel = none; watch = none }
+
+// The colours of a message, as one knows them from WhatsApp
+func mineBg() { return app.dark ? #144d37 : #d9fdd3 }
+func theirBg() { return app.dark ? #1f2528 : #ffffff }
+func mineInk() { return .text }
+func mineMark() { return app.dark ? #21c063 : #1daa61 }
+func markInk() { return app.dark ? #0b1410 : #ffffff }
+func mineSoft() { return app.dark ? #0000002e : #0000000d }
+func linkInk(mine) { return app.dark ? #53bdeb : #027eb5 }
+func readInk(c) { return #53bdeb }
+func corners(m, top, end) { return m.me ? [16, top ? 4 : 16, 16, 16] : [top ? 4 : 16, 16, 16, 16] }
+/// What is chosen: a pale green with dark letters, or the other way round.
+func pale() { return app.dark ? #103529 : #d8fdd2 }
+func paleInk() { return app.dark ? #d9fdd3 : #15603e }
+
+state deep = ""                 // the settings: "" the list, or a page of them
+state canals = none             // the channels that one follows
+state folk = none               // the communities
+state attach_ = false           // what one can add is shown
+state said_ = false
+state slid_ = 0                 // how far the finger has pulled what is being recorded aside
+func bar_() { return inside() and talk == none and panel == none and tab != "me" and form?.kind != "new" and show_ == none and watch == none and shot_ == none }
+func also_() { if tab == "status" { spawn { let r = try ask("chats", [filter: "channels", limit: 60]); if r != none { canals = r.chats } } } else if tab == "groups" { spawn { let r = try ask("communities"); if r != none { folk = r } } } }
+
+/// The title of a page, large, and what can be done there.
+component top_(name, k = []) { row(gap: 4) { text(name, 27).weight(700).lines(1).fillWidth(); for x in k { x } }.padding(left: 20, right: 12).height(56) }
+component backTop(name, back) { row(gap: 4) { iconButton("arrow-left", tip: "Back") { back() }; text(name, 19).weight(650).lines(1).fillWidth() }.padding(left: 8, right: 14).height(56) }
+component more_() { iconButton("dots-three-vertical.bold", tip: "More").menu {
+    command("New Group", symbol: "users") { fresh_(); form.what = "group" }; command("New Community", symbol: "users-three") { fresh_(); form.what = "community" }
+    command("Starred messages", symbol: "star") { toMe("stars") }; if tab == "chats" { command("Read all", symbol: "checks") { for c in chats.filter({ it.unread > 0 or it.marked }) { order("read", [chat: c.id]) } } }
+    line(); command("Settings", symbol: "gear-six") { toMe("") } } }
+func toMe(p) { from_ = tab; go_("me"); deep = p; if p != "" { page = p; spawn { loadPage() } } }
+var from_ = "chats"
+func backMe() { if deep != "" { deep = "" } else { go_(from_) } }
+/// The button for what one does most often on a page.
+component main_(sign, run) { stack { symbol(sign, 25).color(markInk()) }.size(58, 58).round(18).background(mineMark()).shadow(18, 7, #00000050).press(0.9).feels("medium").onTap { run() } }
+
+component chatLine(c) {
+    let dim = .text2; let g = gist(c.last); let green = mineMark()
+    row(gap: 14) {
+        face(c.id, c.pic, c.name, c.tint, 54, c.kind).onTap { if c.kind == "person" { person(c.id) } else { go(c.id) } }
+        column(gap: 3) {
+            row(gap: 8) { text(c.mine ? t("{} (you)", plain_(c.name)) : plain_(c.name), 17).weight(600).lines(1).fillWidth(); if c.time > 0 { text(shortTime(c.time), 12.5).weight(c.unread > 0 ? 600 : 400).color(c.unread > 0 and not c.muted ? green : .text2).digits() } }
+            row(gap: 5) {
+                if c.typing != none { text(doing(c), 14.5).lines(1).color(green).fillWidth() }
+                else if c.draft != "" { text(t("Draft:"), 14.5).color(green).weight(500); text(c.draft.replace("\n", " "), 14.5).lines(1).color(dim).fillWidth() }
+                else if c.last == none { gap() }
+                else {
+                    if c.last.me and not (c.last.kind in ["note", "call"]) and c.last.gone != true and c.kind != "channel" { ticks(c.last.status, .text2, 16) }
+                    if g.symbol != "" { symbol(g.symbol, 16).color(dim) }
+                    text((c.last.who != none and c.last.kind != "note" ? c.last.who + ": " : "") + g.text, 14.5).lines(1).color(dim).fillWidth()
+                }
+                if c.muted { symbol("bell-slash", 16).color(.text3) }
+                if c.pinned { symbol("push-pin.fill", 15).color(.text3) }
+                if c.called { count_("@", green, markInk()) }
+                if c.unread > 0 { count_(c.unread, c.muted ? .text3 : green, markInk()) } else if c.marked { stack { gap() }.size(12, 12).round(6).background(green) }
+            }
+        }.fillWidth()
+    }.padding(12, 10).round(18).press(0.985).id(c.id).onTap { go(c.id) }.context { chatMenu(c) }.exit(.fade)
+}
+component chip(id, name, n = 0) { let on = filter == id; row(gap: 5) { text(name, 14).weight(550).lines(1).color(on ? paleInk() : .text2); if n > 0 { text(n, 12.5).weight(600).digits().color(on ? paleInk() : .text2) } }.padding(13, 7).round(17).background(on ? pale() : .field).press(0.93).onTap { if filter != id { filter = id; room_ = 60; stale = true } else if id != "all" { filter = "all"; stale = true } } }
+
+component side_() { column(gap: 0, align: .fill) {
+    if form?.kind == "new" { newSide() }
+    else if tab == "me" { if deep != "" { mePage() } else { meSide() } }
+    else if tab == "status" { statusSide() }
+    else if tab == "groups" { folkSide() }
+    else if tab == "calls" { callsSide() }
+    else if filter == "archived" { backTop("Archived", { filter = "all"; stale = true }); small("Archived chats stay here also when somebody writes.").padding(20, 0).padding(bottom: 8); if chats.empty { nothing("archive", "No chats here", "") } else { scroll { column(gap: 0, align: .fill) { for c in chats { chatLine(c) } }.padding(left: 8, right: 8, bottom: under_()) }.fill().id("chatsarchived") } }
+    else {
+        row(gap: 4) { text("WhatsApp", 25).weight(700).color(app.dark ? #ffffff : mineMark()).lines(1).fillWidth(); if syncing != none { ring(syncing.part, 18) } else if net.state != "online" { ring(none, 17) }; gap(4); iconButton("camera", tip: "Camera") { camera_("chats") }; more_() }.padding(left: 20, right: 10).height(56)
+        row { search($find) { v in find = v; spawn { seek_() } }.id("find").fillWidth() }.padding(14, 0).padding(bottom: 10)
+        if found != none { results() }
+        else { scroll { column(gap: 0, align: .fill) {
+            scroll(across: true, bar: false) { row(gap: 7) { chip("all", "All"); chip("unread", "Unread", counts.unread ?? 0); chip("liked", "Favourites"); chip("groups", "Groups") }.padding(8, 0) }.height(40)
+            if filter == "all" and counts.archived > 0 { row(gap: 14) { stack { symbol("archive", 21).color(.text2) }.size(54, 34); text("Archived", 16).weight(600).fillWidth(); if counts.archivedUnread > 0 { text(counts.archivedUnread, 13).weight(600).color(mineMark()) } }.padding(12, 5).round(14).press(0.98).onTap { filter = "archived"; room_ = 60; stale = true }.id("archived") } else { gap(6) }
+            for c in chats { chatLine(c) }
+            if chats.empty { column(gap: 8, align: .center) { gap(70); symbol("chats-circle", 46).color(.text3); text(t(filter == "unread" ? "All read" : "No chats here"), 16).weight(600); if filter != "all" { button("All Chats", style: .plain) { filter = "all"; stale = true } } }.fillWidth() }
+            else if chats.count >= room_ { row { gap(); ring(none, 18); gap() }.height(40).id("more" + room_).onShow { room_ += 80; stale = true } }
+            else if filter == "all" { row(gap: 6) { gap(); symbol("lock-simple.fill", 12).color(.text3); text(t("Your messages are encrypted from end to end"), 12).color(.text3); gap() }.padding(0, 18) }
+        }.padding(left: 8, right: 8, bottom: under_() + 60) }.fill().id("chats" + filter) }
+    }
+}.fill().padding(top: app.top) }
+component newTop(f) { backTop(f.what == "group" ? "New Group" : f.what == "community" ? "New Community" : f.what == "number" ? "New Contact" : "New Chat", { backNew() }) }
+func backNew() { if form.what != "" and form.parent == none { form.what = "" } else { form = none } }
+component panelTop(name, back = none) { backTop(name, { if back != none { back() } else { panel = none } }) }
+component panel_() { panelBody().padding(top: app.top, bottom: 0) }
+
+// Updates: what people show for a day, and the channels
+component pane_(p, mine) { let m = p.items.last; let h = m.media?.thumb ?? (m.kind == "photo" ? m.media?.path ?? "" : "")
+    stack { if h != "" { photo(h).fill() } else { stack { text(m.text, 12.5).weight(600).lines(5).color(#ffffff).align(.center) }.fill().padding(left: 8, right: 8, top: 34, bottom: 34).background(m.colour ?? "#5b3fd6") }
+        stack { gap() }.fill().background(h != "" ? gradient(#00000030, #000000a0) : #00000018)
+        ringed(p, 34).at(0, 0).offset(7, 7)
+        text(mine ? t("My status") : plain_(p.name), 13).weight(600).lines(2).color(#ffffff).at(0, 1).offset(10, -9) }.size(104, 168).round(18).clip().press(0.95) }
+component statusSide() { top_("Updates", [iconButton("dots-three-vertical.bold", tip: "More").menu { command("Write a status", symbol: "text-aa") { writeStatus() }; command("Photo or video", symbol: "image") { newStatus() }; command("Status privacy", symbol: "lock-simple") { toMe("privacy") }; line(); command("New channel…", symbol: "megaphone-simple") { form = [kind: "newchannel", name: "", about: "", pic: ""] }; command("Settings", symbol: "gear-six") { toMe("") } }])
+    scroll { column(gap: 0, align: .fill) { let mine = [id: me(), name: net.name ?? "", pic: net.pic ?? "", tint: 0, items: status_.mine, unseen: 0]; let l = status_.others.filter({ not it.muted and it.unseen > 0 }) + status_.others.filter({ not it.muted and it.unseen == 0 }); let c = status_.others.filter({ it.muted })
+        text("Status", 20).weight(650).padding(20, 6)
+        scroll(across: true, bar: false) { row(gap: 9) {
+            if status_.mine.empty { stack { stack { gap() }.fill().background(.card); column(gap: 0) { stack { face(mine.id, mine.pic, mine.name, 0, 46); stack { symbol("plus.bold", 11).color(markInk()) }.size(21, 21).round(11).background(mineMark()).border(.card, 2).at(1, 1).offset(2, 2) }.size(46, 46); gap(); text("Add a status", 13).weight(600).lines(2) }.padding(11, 12).fill() }.size(104, 168).round(18).clip().press(0.95).onTap { camera_("status") } }
+            else { pane_(mine, true).onTap { look1(mine, true) } }
+            for p in l { let x = p; pane_(x, false).id(x.id).onTap { look1(x) }.context { command("Mute", symbol: "bell-slash") { order("quiet", [id: x.id, on: true]) }; command("Write a message", symbol: "chat-circle") { go(x.id) } } }
+        }.padding(16, 0) }.height(170)
+        if l.empty { small("Nobody shows anything now").padding(20, 10) }
+        if not c.empty { text("Muted", 14).weight(600).color(.text2).padding(left: 20, top: 16, bottom: 2); column(gap: 0, align: .fill) { for p in c { let x = p; row(gap: 13) { ringed(x, 44); column(gap: 1) { text(plain_(x.name), 16).weight(600).lines(1); small(shortTime(x.time)) }.fillWidth() }.padding(12, 7).round(16).press(0.985).id(x.id).onTap { look1(x) }.context { command("Show among the others", symbol: "bell") { order("quiet", [id: x.id, on: false]) } } } }.padding(8, 0) }
+        row { text("Channels", 20).weight(650).fillWidth(); row(gap: 5) { symbol("plus.bold", 13).color(paleInk()); text("Follow", 14).weight(600).color(paleInk()) }.padding(13, 7).round(17).background(pale()).press(0.93).onTap { form = [kind: "follow", link: "", wrong: ""] } }.padding(left: 20, right: 16, top: 22, bottom: 4)
+        if canals == none { row { gap(); ring(none, 20); gap() }.height(60) } else if canals.empty { small("Follow a channel to see its news here.").padding(20, 6) } else { column(gap: 0, align: .fill) { for c in canals { chatLine(c) } }.padding(8, 0) }
+    }.padding(bottom: under_() + 130) }.fill() }
+func writeStatus() { form = [kind: "status", text: "", colour: INKS[5], path: ""] }
+
+// Communities
+component folkSide() { top_("Communities", [more_()])
+    scroll { column(gap: 12, align: .fill) {
+        row(gap: 14) { stack { symbol("users-three.fill", 27).color(#ffffff); stack { symbol("plus.bold", 11).color(markInk()) }.size(21, 21).round(11).background(mineMark()).border(.window, 2).at(1, 1).offset(4, 4) }.size(54, 54).round(16).background(#8696a0); text("New Community", 17).weight(600).fillWidth() }.padding(12, 8).round(18).press(0.985).onTap { fresh_(); form.what = "community" }
+        if folk == none { row { gap(); ring(none, 22); gap() }.height(80) }
+        else if folk.empty { column(gap: 8, align: .center) { gap(50); symbol("users-three", 52).color(.text3); text(t("Stay in touch with a community"), 17).weight(650).align(.center); text(t("Communities bring groups together that belong to one subject."), 14.5).color(.text2).align(.center).maxWidth(300) }.fillWidth() }
+        else { for k in folk { let x = k; column(gap: 0, align: .fill) {
+            row(gap: 14) { stack { if (x.pic ?? "") != "" { photo(x.pic).size(54, 54) } else { symbol("users-three.fill", 27).color(#ffffff) } }.size(54, 54).round(16).clip().background(INKS[x.tint ?? 0]); column(gap: 2) { text(plain_(x.name), 17).weight(650).lines(1); small(t("{} members", x.people)) }.fillWidth(); symbol("caret-right", 15).color(.text3) }.padding(12, 10).press(0.985).onTap { spawn { about_(x.id) } }
+            divider().padding(left: 80)
+            for g in x.groups { let y = g; if y.main { row(gap: 14) { stack { symbol("megaphone-simple.fill", 21).color(paleInk()) }.size(42, 42).round(13).background(pale()).padding(6, 0); column(gap: 2) { row(gap: 8) { text("Announcements", 16).weight(600).fillWidth(); if y.time > 0 { text(shortTime(y.time), 12.5).color(.text2) } }; if y.last != none { text((y.last.who != none ? y.last.who + ": " : "") + gist(y.last).text, 14.5).lines(1).color(.text2) } }.fillWidth(); if y.unread > 0 { count_(y.unread, mineMark(), markInk()) } }.padding(12, 8).press(0.985).id(y.id).onTap { go(y.id) } } else { chatLine(y) } }
+            row(gap: 14) { stack { symbol("caret-right", 17).color(.text2) }.size(54, 24); text("Show all", 15).color(.text2) }.padding(12, 8).press(0.985).onTap { spawn { about_(x.id) } }
+        }.round(22).background(.card).id(x.id) } }
+    }.padding(left: 10, right: 10, top: 2, bottom: under_()) }.fill() }
+
+component callsSide() { top_("Calls", [more_()]); scroll { column(gap: 0, align: .fill) {
+    row(gap: 12) { stack { symbol("phone-incoming.fill", 19).color(paleInk()) }.size(40, 40).round(13).background(pale()); text(t("Calls ring here too. You answer them on the phone that has WhatsApp."), 14).color(.text2).fillWidth() }.padding(14, 12).round(20).background(.card)
+    if not calls_.empty { text("Recent", 17).weight(650).padding(left: 12, top: 18, bottom: 4) } else { column(gap: 8, align: .center) { gap(70); symbol("phone", 46).color(.text3); text("No calls yet", 16).weight(600) }.fillWidth() }
+    for k in calls_ { let x = k; let bad = x.result in ["missed", "refused"] and not x.me; row(gap: 14) { face(x.chat, x.pic, x.name, x.tint, 48); column(gap: 2) { text(plain_(x.name), 16.5).weight(600).lines(1).color(bad ? .red : .text); row(gap: 6) { symbol(x.me ? "arrow-up-right.bold" : "arrow-down-left.bold", 13).color(bad ? .red : mineMark()); small(fullTime(x.time) + ((x.secs ?? 0) > 0 ? " · " + lasting(x.secs) : "")) } }.fillWidth(); symbol(x.video ? "video-camera" : "phone", 21).color(.text2) }.padding(12, 8).round(18).press(0.985).id(x.id).onTap { go(x.chat) } }
+}.padding(left: 8, right: 8, top: 2, bottom: under_()) }.fill() }
+component calling_() { let c = calling; column(gap: 14, align: .fill) { row(gap: 13) { face(c.from, c.pic, c.name, c.tint, 48); column(gap: 2) { text(plain_(c.name), 17).weight(650).lines(1); small(t(c.video ? "Video call. Answer on the phone that has WhatsApp." : "Voice call. Answer on the phone that has WhatsApp.")).lines(2) }.fillWidth() }
+    row(gap: 10) { row(gap: 7, spread: .center) { symbol("phone-disconnect.fill", 18).color(#ffffff); text("Decline", 15).weight(600).color(#ffffff) }.height(44).round(22).background(#f15c6d).press(0.95).fillWidth().onTap { order("refuse", [id: c.id]); calling = none }; row(spread: .center) { text("Hide", 15).weight(600) }.height(44).round(22).background(.press).press(0.95).fillWidth().onTap { calling = none } } }.padding(16, 15).round(26).glass(.panel).border(.line, 1).shadow(30, 12).width(win.width - 20) }
+
+// Settings
+let HUES = [you: #0a84ff, privacy: #1daa61, chats: #1daa61, news: #ff453a, room: #ff9f0a, stars: #f5b400, about: #8e8e93]
+let SAYS = [privacy: "Last seen, picture, blocked people", chats: "Size of the text, wallpaper, files", news: "Messages and sounds", room: "What the files take up", stars: "What you have marked", about: "Version, licences, who made what"]
+component meSide() { backTop("Settings", { backMe() })
+    scroll { column(gap: 14, align: .fill) { let m = mine_ ?? [name: net.name ?? "", pic: net.pic ?? "", phone: net.phone ?? "", about: ""]
+        row(gap: 15) { face(me(), m.pic, m.name, 5, 66); column(gap: 2) { text(m.name, 20).weight(650).lines(1); text((m.about ?? "") != "" ? m.about : m.phone, 14.5).color(.text2).lines(1) }.fillWidth(); symbol("caret-right", 15).color(.text3) }.padding(14, 13).round(22).background(.card).press(0.98).onTap { page = "you"; deep = "you" }
+        column(gap: 0, align: .fill) { for k, v in PAGES { if not (k in ["you", "keys"]) { let id = k; row(gap: 15) { stack { symbol(v[0] + ".fill", 19).color(#ffffff) }.size(34, 34).round(10).background(HUES[id] ?? .accent); column(gap: 1) { text(v[1], 16.5).weight(500); text(SAYS[id] ?? "", 13.5).color(.text2).lines(1) }.fillWidth(); symbol("caret-right", 14).color(.text3) }.padding(14, 10).press(0.985).onTap { page = id; deep = id; spawn { loadPage() } } } } }.round(22).background(.card).clip()
+        row(gap: 15) { stack { symbol("sign-out", 19).color(#ffffff) }.size(34, 34).round(10).background(#f15c6d); text("Unlink this phone", 16.5).weight(500).color(.red).fillWidth() }.padding(14, 11).round(22).background(.card).press(0.985).onTap { if confirm("Unlink this phone?", "The chats go from here. They stay on the phone that has WhatsApp, and you can link this one again.", yes: "Unlink", red: true) { order("logout") } }
+        small(t("An unofficial app, not affiliated with {}.", "WhatsApp LLC")).padding(8, 0)
+    }.padding(left: 12, right: 12, top: 4, bottom: app.bottom + 24) }.fill() }
+component mePageTop() { backTop(PAGES[page][1], { backMe() }) }
+
+component meFields(m) { column(gap: 7, align: .fill) { text("Name", 14).weight(600).color(.text2).padding(left: 12); field($m.name, onEnter: { saveMe([name: m.name.trim()]) }); small("What people see who do not have you in their contacts.").padding(left: 12); gap(8); text("About", 14).weight(600).color(.text2).padding(left: 12); field($m.about, onEnter: { saveMe([about: m.about.trim()]) }) } }
+let GROUNDS = [["plain", "WhatsApp"], ["black", "Plain"], ["tint", "Green"], ["sky", "Sky"], ["dusk", "Dusk"]]
+component grounds() { scroll(across: true, bar: false) { row(gap: 11) { for x in GROUNDS { let id = x[0]; let on = set_.back == id; column(gap: 7, align: .center) { stack { stack { gap() }.fill().background(ground(id)); column(gap: 5, align: .fill) { gap(); row { stack { gap() }.size(38, 13).round(5).background(theirBg()); gap() }; row { gap(); stack { gap() }.size(44, 13).round(5).background(mineBg()) } }.padding(7, 9).fill() }.size(72, 112).round(16).clip().border(on ? mineMark() : .line, on ? 2.5 : 1).press(0.94).feels("select").onTap { set_.back = id }; text(x[1], 13).weight(on ? 650 : 450).color(on ? .text : .text2) } } }.padding(15, 12) } }
+
+// A chat
+component headDeeds(c) { iconButton("dots-three-vertical.bold", tip: "More").menu {
+    command(c.kind == "person" ? "Contact" : "Info", symbol: "info") { spawn { about_(talk.id) } }; command("Search", symbol: "magnifying-glass") { seek = [text: "", hits: [], i: 0] }; command("Media, links and files", symbol: "images") { spawn { about_(talk.id); if panel != none { panel.page = "media"; media_("media") } } }
+    if c.kind != "channel" { command("Disappearing messages…", symbol: "timer") { form = [kind: "timer", chat: c.id, secs: c.timer] } }; submenu("Wallpaper", symbol: "image") { for x in GROUNDS { let id = x[0]; command(x[1], on: set_.back == id) { set_.back = id } } }; command("Export the chat…", symbol: "export") { export_(c) }; line(); chatMenu(c) } }
+component head_() { let c = talk.row; let s = under(c)
+    if picked != none { pickedTop() }
+    else { row(gap: 2) {
+        row(gap: 4) { symbol("arrow-left", 22); face(c.id, c.pic, c.name, c.tint, 38, c.kind) }.padding(6, 6).round(24).press(0.92).onTap { shut() }
+        column(gap: 0) { row(gap: 5) { text(c.mine ? t("{} (you)", plain_(c.name)) : plain_(c.name), 17).weight(600).lines(1); if c.muted { symbol("bell-slash", 14).color(.text3) }; if c.timer > 0 { symbol("timer", 15).color(.text3) } }; if s != "" { text(s, 13).lines(1).color(c.typing != none ? mineMark() : .text2) } }.fillWidth().press(0.98).onTap { spawn { about_(talk.id) } }
+        if c.kind != "channel" { iconButton("magnifying-glass", tip: "Search in this chat", on: seek != none) { seek = seek == none ? [text: "", hits: [], i: 0] : none } }
+        headDeeds(c)
+    }.height(58).padding(left: 4, right: 6) }
+}
+/// What one does with the messages that are chosen.
+component pickedTop() { let l = chosen(); let one = l.count == 1 ? l[0] : none
+    row(gap: 0) { iconButton("arrow-left", tip: "Cancel") { unpick() }; text(l.count, 19).weight(650).digits().padding(left: 8).fillWidth()
+        if one != none and talk.row.kind != "channel" and one.gone != true { iconButton("arrow-bend-up-left", tip: "Reply") { answer(one); unpick() } }
+        iconButton(l.all({ it.star }) and not l.empty ? "star.fill" : "star", tip: "Star") { star(l, not l.all({ it.star })); unpick() }.disabled(l.empty)
+        iconButton("trash", tip: "Delete") { erase_(l); tapping = "" }.disabled(l.empty)
+        if l.some({ (it.text ?? "") != "" }) { iconButton("copy", tip: "Copy") { copy_(l); unpick() } }
+        iconButton("arrow-bend-up-right", tip: "Forward") { forward(l); tapping = "" }.disabled(l.empty)
+        if one != none { iconButton("dots-three-vertical.bold", tip: "More").menu { pickMenu(one) } } else if l.some({ it.media != none and it.kind != "sticker" }) { iconButton("download-simple", tip: "Save") { keep_(l.filter({ it.media != none and it.kind != "sticker" })); unpick() } }
+    }.height(58).padding(left: 6, right: 4).id("picked").enter(.fade) }
+func unpick() { picked = none; tapping = "" }
+component pickMenu(m) { let real = m.gone != true and m.kind != "note" and m.kind != "waits"
+    if m.status == -1 { command("Send again", symbol: "arrow-clockwise") { unpick(); order("resend", [chat: m.chat, id: m.id]) } }
+    if real {
+        if m.me and talk.row.kind != "channel" { command("Info", symbol: "info") { unpick(); spawn { info_(m) } } }
+        if canEdit(m) { command("Edit", symbol: "pencil-simple") { unpick(); edit(m) } }
+        if talk.row.kind != "channel" { if m.pin { command("Unpin", symbol: "push-pin-slash") { unpick(); order("stick", [chat: m.chat, id: m.id, secs: 0]) } } else { submenu("Pin", symbol: "push-pin") { for s in [86400, 604800, 2592000] { let n = s; command(t("For {}", span(n))) { unpick(); order("stick", [chat: m.chat, id: m.id, secs: n]) } } } } }
+        if talk.row.kind == "group" and not m.me { command("Reply privately", symbol: "arrow-bend-double-up-left") { let x = m; unpick(); go(x.from); reply_ = x }; command(t("Write to {}", plain_(m.who)), symbol: "chat-circle") { unpick(); go(m.from) } }
+        if m.media != none and m.kind != "sticker" { command("Save as…", symbol: "download-simple") { unpick(); keep_([m]) }; command("Share", symbol: "share-network") { let p = file_(m); unpick(); if p != none { try board.ask("share", [p]) } } }
+        if m.kind == "sticker" { command("Keep this sticker", symbol: "heart") { unpick(); order("likesticker", [hash: m.media.hash, on: true]); hint_(t("It is among your stickers now")) } }
+    } }
+
+/// A message, and what a finger does with it: it is pulled aside to be answered, and held to be chosen.
+component bubble(m, top, end, group, W) {
+    if m.kind == "note" { bubble_(m, top, end, group, W) }
+    else {
+        let v = column(gap: 0, align: .fill) {
+            if tapping == m.id { stack { tapsBar(m) }.height(0).fillWidth().offset(0, -24) }
+            stack { bubble_(m, top, end, group, W).fillWidth(); if picked != none { stack { gap() }.fill().onTap { pick_(m); tapping = ""; if picked == none { unpick() } } } }.hug().fillWidth()
+        }.hug().fillWidth().id("b" + m.id)
+        if picked == none { held_(pulled_(v, { if m.gone != true and m.kind != "waits" and talk.row.kind != "channel" { answer(m) } }), m) } else { v }
+    }
+}
+/// (From astraOS 27.4 on a message goes with the finger; before, it is answered from the bar above.)
+func pulled_(v, f) { return try v.swipes({ f() }) ?? v }
+func held_(v, m) { return v.onAlt { p in hold1(m) } }
+func hold1(m) { if picked == none { picked = [m.id]; tapping = m.gone == true or m.kind == "waits" ? "" : m.id; try board.ask("buzz", "heavy") } else { pick_(m); tapping = "" } }
+component tapsBar(m) { let mine = (m.taps ?? []).find({ it.mine }); row(gap: 0) { if m.me { gap() }; row(gap: 1) { for s in tapMenu(m) { let e = s; stack { text(e, 27) }.size(43, 43).round(22).background(mine != none and mine.emoji == e ? pale() : .clear).press(1.35).feels("medium").onTap { react(m, e); unpick() } }; stack { symbol("plus.bold", 17).color(.text2) }.size(38, 38).round(19).background(.field).press(0.88).onTap { picked = none; reactAny(m) } }.padding(7, 4).round(28).glass(.panel).border(.line, 1).shadow(24, 9, #00000050).enter(.pop).exit(.pop); if not m.me { gap() } } }
+
+// The line to write in: what is not words, the words, and the round button that sends or records.
+component writeLine() { let on = rec != none; let typed_ = has or edit_ != none
+    column(gap: 8, align: .fill) {
+        if attach_ and not on { attachBox().enter(.up).exit(.down) }
+        row(gap: 7, align: .end) {
+            if on { row(gap: 10) { stack { gap() }.size(11, 11).round(6).background(.red).opacity(floor(rec.secs * 2) % 2 == 0 ? 1 : 0.25); text(clockText(rec.secs), 17).digits(); gap(); row(gap: 5) { symbol("caret-left", 15).color(.text2); text("Slide to cancel", 15).color(.text2) }.offset(slid_ * 0.6, 0, held: true).opacity(max(0.1, 1 + slid_ / 120)); gap() }.padding(17, 0).height(48).round(24).background(.card).fillWidth() }
+            else { row(gap: 0, align: .end) {
+                stack { symbol(stickers_ != none ? "keyboard" : "sticker", 23).color(.text2) }.size(44, 48).press(0.88).onTap { attach_ = false; openStickers() }
+                let field_ = composer($words, hint: "Message", lines: 6, size: 17, onChange: { v in changed(v) }, onEnter: { send_() }).id("words").padding(0, 13)
+                field_.fillWidth()
+                stack { symbol("paperclip", 23).color(attach_ ? mineMark() : .text2) }.size(42, 48).press(0.88).onTap { stickers_ = none; attach_ = not attach_ }
+                if not typed_ { stack { symbol("camera", 23).color(.text2) }.size(44, 48).press(0.88).enter(.pop).exit(.pop).onTap { attach_ = false; camera_("talk") } }
+            }.padding(left: 3, right: 4).round(24).background(.card).fillWidth() }
+            if typed_ and not on { stack { symbol(edit_ != none ? "check.bold" : "paper-plane-right.fill", 21).color(markInk()) }.size(48, 48).round(24).background(mineMark()).press(0.86).feels("light").id("go").enter(.pop).onTap { attach_ = false; send_() } }
+            else { stack {
+                if on { column(gap: 6, align: .center) { symbol("lock-simple", 17).color(.text2); symbol("caret-up.bold", 12).color(.text3) }.size(38, 66).round(19).background(.card).offset(0, -74).enter(.up) }
+                stack { symbol("microphone.fill", on ? 27 : 22).color(markInk()) }.size(48, 48).round(24).background(mineMark()).scale(on ? 1.5 : 1)
+            }.size(48, 48).id("mic").onDrag { p in micHeld(p) } }
+        }
+    }.padding(left: 7, right: 7, top: 5, bottom: 7) }
+/// Held, it records: pulled to the left nothing is sent, pulled up it goes on by itself, let go it is sent. A short touch starts it by itself.
+func micHeld(p) {
+    if p.start == true { attach_ = false; slid_ = 0; record_(); if rec != none { rec.lock = false; try board.ask("buzz", "medium") }; return }
+    if rec == none or rec.lock != false { return }
+    if p.end == true { slid_ = 0; if rec.secs < 0.45 { rec.lock = true } else { sendVoice() }; return }
+    slid_ = min(0, p.dx)
+    if p.dx < -110 { slid_ = 0; drop_(); try board.ask("buzz", "rigid") } else if p.dy < -70 { slid_ = 0; rec.lock = true; try board.ask("buzz", "medium") }
+}
+component recRow() { let w = max(80, win.width - 190); column(gap: 8, align: .fill) { row(gap: 11) { text(clockText(rec.secs), 16).weight(600).digits(); canvas(w, 32) { let n = levels.count; for i, v in levels { let h = max(3, v * 30); rect(w - (n - i) * w / 60, 16 - h / 2, w / 60 - 2.2, h, rec.held ? .text3 : mineMark(), round: 1.4) } }.fillWidth() }.padding(10, 0)
+    row(spread: .between) { stack { symbol("trash", 23).color(.text2) }.size(48, 48).press(0.88).onTap { drop_() }; stack { symbol(rec.held ? "microphone.fill" : "pause.fill", 23).color(#f15c6d) }.size(48, 48).round(24).background(#f15c6d26).press(0.88).onTap { hold_() }; stack { symbol("paper-plane-right.fill", 21).color(markInk()) }.size(48, 48).round(24).background(mineMark()).press(0.86).onTap { sendVoice() } } }.padding(14, 12).round(26).background(.card).padding(7, 7).enter(.up) }
+component attachBox() { let l = [["image.fill", "Gallery", #007bfc, { addPics() }], ["camera.fill", "Camera", #ff2e74, { camera_("talk") }], ["map-pin.fill", "Location", #1daa61, { form = [kind: "place", name: "", text: "", lat: none, lon: none, link: "", hits: none, busy: false] }], ["user.fill", "Contact", #009de2, { form = [kind: "cards", find: "", picks: [], list: none]; spawn { let f = form; f.list = try ask("people") ?? [] } }],
+    ["file.fill", "Document", #7f66ff, { addFiles() }], ["headphones.fill", "Audio", #fa6533, { let l = files.pick(kinds: ["mp3", "m4a", "ogg", "opus", "wav", "flac", "aac"], many: true, title: "Send files", from: files.folder("Music")); if l != none { add_(l) } }], ["chart-bar.fill", "Poll", #ffb02e, { form = [kind: "poll", name: "", options: [[v: ""], [v: ""]], many: true] }], ["calendar-blank.fill", "Event", #ff2e74, { let d = date(now() + 3600); form = [kind: "event", name: "", text: "", place: "", day: when(now(), as: "yyyy-MM-dd"), hour: d.hour.pad(2) + ":00", till: ""] }]]
+    grid(columns: 4, gap: 16) { for x in l { let y = x; column(gap: 7, align: .center) { stack { symbol(y[0], 25).color(y[2]) }.size(54, 54).round(19).background(.field).press(0.9); text(y[1], 12.5).color(.text2).lines(1, fit: true) }.onTap { let f = y[3]; attach_ = false; f() } } }.padding(14, 20).round(28).background(.card) }
+
+// The way in: the number comes first, for a phone cannot show itself a code
+component pairing() { let s = net.state; let bad = s in ["outdated", "banned", "broken", "twice", "replaced"]
+    stack { stack { gap() }.fill().background(.window)
+        if bad { nothing(s == "banned" ? "prohibit" : "warning-circle", s == "outdated" ? "This version is too old" : s == "banned" ? "WhatsApp has closed this account for now" : s == "twice" ? "WhatsApp (for astraOS) is already open" : s == "replaced" ? "Another program uses this link" : "WhatsApp (for astraOS) cannot go on", s == "outdated" ? "WhatsApp does not talk to it any more. Look for an update in the Market." : s == "banned" ? (net.text ?? "") : s == "twice" ? "" : s == "replaced" ? "Only one can be connected at a time." : (net.text ?? "")) { if s == "replaced" { button("Use it here", style: .main) { order("again") } } else if s == "broken" { button("Try again", style: .main) { falls = []; net = [state: "connecting"]; if engine == none { begin_() } else { order("again") } } } } }
+        else if not (s in ["pairing", "late", "out"]) and door_.code == "" and not door_.busy { column(gap: 26, align: .center) { appIcon(size: 96); ring(none, 26) }.at(0.5, 0.46).enter(.fade).exit(.fade) }
+        else { scroll { column(gap: 20, align: .center) {
+            appIcon(size: 84).enter(.pop); text(t(way_ == "code" ? "Link with a code" : "Enter your phone number"), 25).weight(700).align(.center)
+            if way_ == "number" {
+                if door_.code == "" {
+                    text(t("WhatsApp shows a message on the phone that has your account. There you type the code that comes next."), 15).color(.text2).align(.center).maxWidth(320)
+                    field($door_.phone, hint: "+39 …", onEnter: { enter_() }).width(min(320, win.width - 60)).id("phone")
+                    if door_.wrong != "" { small(door_.wrong).color(.red).align(.center) }
+                    button(door_.busy ? "One moment…" : "Next", style: .main, disabled: door_.busy or door_.phone.trim().count < 7 or not (s in ["pairing", "late"])) { enter_() }
+                } else {
+                    row(gap: 6) { for i, c in door_.code.letters() { if c == "-" { text("–", 21).color(.text3) } else { stack { text(c, 23).weight(650).mono() }.size(33, 48).round(11).background(.card).enter(.pop) } } }
+                    column(gap: 13, align: .fill) { for x in [["bell-ringing", "Open the message from WhatsApp on your other phone"], ["device-mobile", "Or go there to Settings, Linked devices, Link a device"], ["password", "Choose to link with the phone number and type this code"]] { row(gap: 13) { stack { symbol(x[0], 19).color(paleInk()) }.size(40, 40).round(13).background(pale()); text(x[1], 15).fillWidth() } } }.maxWidth(330)
+                    button("Another number", style: .plain) { door_.code = ""; door_.wrong = "" }
+                }
+            } else {
+                stack { if code != none { qr(code.text, 236).id(code.text).enter(.fade) } else { ring(none, 34) } }.size(250, 250).round(22).background(#ffffff).onTap { if code == none and s in ["pairing", "late"] { net = [state: "connecting"]; order("again") } }
+                text(t("On the other phone open WhatsApp, go to Settings, Linked devices, and point its camera at this code."), 15).color(.text2).align(.center).maxWidth(320)
+            }
+            button(way_ == "number" ? "Show a code to scan instead" : "Use the phone number instead", style: .plain) { way_ = way_ == "number" ? "code" : "number" }
+            column(gap: 0, align: .center) { text(t("Your number stays with the phone that has WhatsApp; this one is linked to it, as a tablet or a computer is."), 13).color(.text3).align(.center).maxWidth(330); button("App Info", style: .plain) { said_ = true } }
+        }.padding(left: 22, right: 22, top: app.top + 44, bottom: app.bottom + 24) }.fill() }
+    }.fill()
+}
+state way_ = "number"; state door_ = [phone: "", code: "", wrong: "", busy: false]
+func enter_() { if door_.busy or door_.phone.trim().count < 7 { return }; pairCode(door_) }
+
+component foot_() { let n = status_.others.tally({ it.unseen > 0 and not it.muted }); row(gap: 0) { for x in [["chats", "chat-text", "Chats", counts.unread ?? 0], ["status", "circle-notch", "Updates", n], ["groups", "users-three", "Communities", 0], ["calls", "phone", "Calls", 0]] { let id = x[0]; let on = tab == id
+    column(gap: 3, align: .center) { stack { symbol(on ? x[1] + ".fill" : x[1], 22).color(on ? paleInk() : .text); if x[3] > 0 { if id == "status" { stack { gap() }.size(8, 8).round(4).background(mineMark()).at(1, 0).offset(-15, 4) } else { count_(x[3], mineMark(), markInk()).at(1, 0).offset(2, -4) } } }.size(58, 30).round(15).background(on ? pale() : .clear); text(t(x[2]), 11.5).weight(on ? 700 : 550).lines(1, fit: true) }.fillWidth().press(0.9).feels("select").onTap { if id == "chats" and tab == id { filter = "all"; stale = true }; go_(id) } }
+    }.padding(8, 0).height(68).round(34).glass(.panel).border(.line, 1).shadow(24, 10, #00000040).maxWidth(480) }
+/// What floats above the bar, for what one does most often there.
+component float_() { if tab == "chats" and filter != "archived" and found == none { main_("chat-text.fill", { fresh_() }) } else if tab == "status" { column(gap: 12, align: .center) { stack { symbol("pencil-simple.fill", 19).color(.text) }.size(44, 44).round(14).background(.card).border(.line, 1).shadow(14, 5, #00000040).press(0.9).onTap { writeStatus() }; main_("camera.fill", { camera_("status") }) } } }
+
+/// The paper behind the messages: small drawings of the days, very faint.
+let DRAWN = ["coffee", "airplane-tilt", "flower-tulip", "music-note", "sun", "bicycle", "cake", "camera", "star", "cloud", "heart", "key", "leaf", "moon", "paper-plane-tilt", "umbrella", "cat", "book-open", "basketball", "pizza", "gift", "planet", "anchor", "ice-cream", "headphones", "fish", "tree", "lightning", "bell", "ghost"]
+component doodle() { let W = win.width; let H = win.height; canvas(W, H) { let c = app.dark ? #ffffff0d : #0000000f; let s = 46; let n = 0; for y in 0..ceil(H / s) + 1 { for x in 0..ceil(W / s) + 1 { let q = (x * 7 + y * 13) % DRAWN.count; let z = 19 + (x * 5 + y * 3) % 4 * 2.5; drawSymbol(DRAWN[q], x * s + (y % 2 == 0 ? 6 : -16) + (x * 11 + y * 17) % 9, y * s + (x * 19 + y * 5) % 15 - 6, z, c) } } }.fill() }
+func back_() { return ground(set_.back) }
+func ground(k) { return k == "black" ? .window : k == "tint" ? (app.dark ? #0c1f18 : #dff3e4) : k == "sky" ? (app.dark ? #10202e : #dcecf7) : k == "dusk" ? (app.dark ? #221a2c : #efe6f6) : app.dark ? #0b1014 : #f0ebe3 }
+
+window main "WhatsApp (for astraOS)", width: 384, height: 832 {
+    let on = talk != none
+    if show_ != none { app.back { unlook() } }
+    else if shot_ != none { app.back { endShot() } }
+    else if form != none and form.kind in ["send", "status"] { app.back { form = none } }
+    else if said_ { app.back { said_ = false } }
+    else if watch != none { app.back { watch = none; film.stop() } }
+    else if form?.kind == "new" { app.back { backNew() } }
+    else if panel != none { app.back { if (panel.page ?? "") != "" { panel.page = "" } else { panel = none } } }
+    else if on { app.back { if picked != none { unpick() } else if attach_ { attach_ = false } else if stickers_ != none { stickers_ = none } else if seek != none { seek = none } else { shut() } } }
+    else if tab == "me" { app.back { backMe() } }
+    else if found != none { app.back { find = ""; found = none } }
+    else if filter == "archived" and tab == "chats" { app.back { filter = "all"; stale = true } }
+    else if inside() and tab != "chats" { app.back { go_("chats") } }
+    stack {
+        if not inside() { pairing() }
+        else {
+            stack { side_() }.fill().id(form?.kind == "new" ? "new" : tab + (tab == "me" ? deep : "")).enter(.fade)
+            if bar_() { stack { float_() }.at(1, 1).offset(-18, -app.bottom - 88).id("float" + tab).enter(.pop).exit(.pop); stack { foot_() }.padding(left: 10, right: 10, bottom: app.bottom + 4).at(0.5, 1).enter(.up).exit(.down) }
+            if on { stack { stack { gap() }.fill().background(back_()); if set_.back == "plain" { doodle() }; talk_().padding(top: app.top, bottom: app.bottom) }.fill().id("talk").enter(.right).exit(.right) }
+            if panel != none { stack { panel_() }.fill().background(.window).id("panel").enter(.right).exit(.right) }
+            if watch != none { stack { watch_() }.fill().id("watch").enter(.up).exit(.down) }
+        }
+        if said_ { column(gap: 0, align: .fill) { backTop("App Info", { said_ = false }); scroll { infoBody().padding(left: 20, right: 20, top: 8, bottom: app.bottom + 20) }.fill() }.fill().padding(top: app.top).background(.window).enter(.right).exit(.right) }
+        if shot_ != none { shooting() }
+        if show_ != none { large() }
+        if calling != none { calling_().at(0.5, 0).offset(0, app.top + 8).enter(.down).exit(.up) }
+        if remark != none { toast().at(0.5, 0).offset(0, app.top + 62).enter(.pop).exit(.fade) }
+        if form != none and form.kind != "new" { sheet_() }
+    }.fill().bare(edges: true).background(.window)
+}
+
+// What is taken with the camera: a photo, a film, or oneself in a circle
+state shot_ = none; state cams_ = []; state shot1 = 0; state lamp_ = false
+state lens = Player(picture: "live:whatsastra-lens")
+/// A picture, a status and the camera have the whole screen, without the bars of the system.
+var wide_ = false
+every 0.15 { let w = show_ != none or watch != none or shot_ != none; if w != wide_ { wide_ = w; try board.ask("screen", [bare: w]) } }
+func camera_(to) {
+    let l = try board.ask("cameras") ?? none
+    if l == none or l.empty { remark = [text: t("The camera could not be opened."), bad: true, at: now(), act: none, run: none]; return }
+    cams_ = l; shot1 = 0; lamp_ = false; film.stop(); if voice_.path != "" { voice_.pause() }
+    shot_ = [to: to, mode: "photo", film: "", at: 0, busy: false, last: []]; lens.load(l[0].path); lens.set("mute", true)
+    shot_.last = (try files.list(files.path("~") + "/DCIM/Camera") ?? []).filter({ it.ext.lower() in ["jpg", "jpeg", "png", "heic", "mp4"] }).sorted(by: "time", down: true).slice(0, 18)
+}
+func endShot() { if shot_ == none { return }; if shot_.film != "" { lens.set("stream-record", "") }; shot_ = none; lens.stop() }
+func turnLens() { if cams_.count < 2 or shot_.film != "" { return }; shot1 = (shot1 + 1) % cams_.count; lamp_ = false; lens.load(cams_[shot1].path); lens.set("mute", true) }
+func mode_(m) { let s = shot_; if s.film != "" { return }; s.mode = m; if m == "round" { let i = cams_.findIndex({ "front" in (it.name ?? "").lower() or it.side == "front" }); if i != none and i != shot1 { shot1 = i; lens.load(cams_[i].path); lens.set("mute", true) } } }
+func snap() { let s = shot_; if s == none or s.busy { return }
+    if s.mode == "photo" { s.busy = true; try files.make(files.path("app:taken")); let to = files.path("app:taken/" + uuid() + ".jpg"); try board.ask("sound", "shot"); lens.lost = ""; lens.engine.do("screenshot-to-file", to, "video"); for i in 0..60 { sleep(0.1); if files.exists(to) or lens.lost != "" { break } }; s.busy = false; if files.exists(to) { took(to) }; return }
+    if s.film == "" { try files.make(files.path("app:taken")); s.film = files.path("app:taken/" + uuid() + ".mp4"); s.at = now(); lens.set("stream-record", s.film); return }
+    let p = s.film; if now() - s.at < 0.8 { return }; s.film = ""; s.busy = true; lens.set("stream-record", ""); for i in 0..40 { sleep(0.1); if files.exists(p) { break } }; s.busy = false; if files.exists(p) { took(p) }
+}
+func took(l) { let s = shot_; if s == none { return }; let ps = kind(l) == "list" ? l : [l]; let p = ps[0]; let m = s.mode; let to = s.to; endShot()
+    if to == "status" { form = [kind: "status", text: "", colour: "", path: p] }
+    else if to == "talk" and talk != none { if m == "round" { order("files", [chat: talk.id, files: [[path: p, as: "note"]]].merge(answers_())); reply_ = none } else { add_(ps) } }
+    else { form = [kind: "forward", list: [], to: [], find: "", all: [], text: "", files: ps]; spawn { loadTo() } } }
+every 0.25 { if shot_ != none and shot_.film != "" { shot_.now = now(); if shot_.mode == "round" and now() - shot_.at > 59 { snap() } } }
+component shooting() { let s = shot_; let W = win.width; let on = s.film != ""; let H = min(win.height - app.top - app.bottom - 168, W * 16 / 9)
+    stack { stack { gap() }.fill().background(#000000)
+        if s.mode == "round" { stack { image("live:whatsastra-lens").frame(W - 56, W - 56) }.size(W - 56, W - 56).round(W).clip().at(0.5, 0.36); if on { canvas(W - 40, W - 40) { let r = (W - 46) / 2; arc(r + 3, r + 3, r, 0, max(0.002, min(1, ((s.now ?? s.at) - s.at) / 60)), 5, mineMark()) }.at(0.5, 0.36) } }
+        else { stack { image("live:whatsastra-lens").fill() }.frame(W, H).round(28).clip().at(0.5, 0).offset(0, app.top) }
+        row(spread: .between) { bright("x", "Close") { endShot() }; if on { row(gap: 7) { stack { gap() }.size(9, 9).round(5).background(#ff3b30); text(clockText((s.now ?? s.at) - s.at), 15).weight(600).digits().color(#ffffff) }.padding(12, 6).round(16).background(#00000080) } else { gap() }; if lens.lamps == true { bright(lamp_ ? "lightning.fill" : "lightning-slash", "Lamp") { lamp_ = not lamp_; lens.set("lamp", lamp_) } } else { stack { gap() }.size(36, 36) } }.padding(16, 10).fillWidth().at(0.5, 0).offset(0, app.top)
+        column(gap: 14, align: .center) {
+            if not on and not s.last.empty and s.mode != "round" { scroll(across: true, bar: false) { row(gap: 5) { for f in s.last { let p = f.path; stack { if f.ext.lower() == "mp4" { stack { symbol("play.fill", 20).color(#ffffff) }.fill().background(#3a3a3c) } else { photo(p).fill() } }.size(58, 58).round(10).clip().id(p).press(0.94).onTap { s.mode = "photo"; took(p) } } }.padding(14, 0) }.height(58).width(W) }
+            row(spread: .between) {
+                stack { symbol("images", 24).color(#ffffff) }.size(50, 50).round(25).background(#ffffff22).opacity(on ? 0 : 1).press(0.9).onTap { if not on { let l = files.pick(kinds: ["jpg", "jpeg", "png", "webp", "heic", "mp4", "mov", "webm"], title: "Photos and videos", from: files.folder("Pictures")); if l != none { s.mode = "photo"; took(l) } } }
+                stack { stack { gap() }.size(76, 76).round(38).border(#ffffff, 4); stack { gap() }.size(on ? 30 : 60, on ? 30 : 60).round(on ? 9 : 30).background(s.mode == "photo" ? #ffffff : #ff3b30); if s.busy { ring(none, 30) } }.size(76, 76).press(0.92).feels("medium").onTap { snap() }
+                stack { symbol("camera-rotate", 25).color(#ffffff) }.size(50, 50).round(25).background(#ffffff22).opacity(on ? 0 : 1).press(0.9).onTap { turnLens() }
+            }.padding(34, 0).width(W)
+            row(gap: 6) { for x in s.to == "talk" ? [["film", "Video"], ["photo", "Photo"], ["round", "Video message"]] : [["film", "Video"], ["photo", "Photo"]] { let y = x; row { text(y[1], 14).weight(600).color(#ffffff) }.padding(15, 7).round(17).background(s.mode == y[0] ? #ffffff30 : .clear).press(0.94).feels("select").onTap { mode_(y[0]) } } }.opacity(on ? 0 : 1)
+        }.at(0.5, 1).offset(0, -app.bottom - 10)
+    }.fill().enter(.up).exit(.down)
+}
+
+// A status, over the whole screen
+component watch_() { let w = watch; let m = w.items[w.i]; let W = win.width; let H = win.height; let d = m.media
+    stack {
+        if m.kind == "text" { stack { rich((m.rich ?? [[text: m.text]]).map({ it.link != none ? it.merge([color: #ffffff, bold: true]) : it }), m.text.count < 80 ? 32 : m.text.count < 220 ? 24 : 19, color: #ffffff) { u in link_(u) }.weight(600).align(.center).maxWidth(W - 56) }.fill().background(m.colour ?? "#5b3fd6") }
+        else { let k = min(W / max(1, d?.w ?? 1), (H - app.bottom) / max(1, d?.h ?? 1)); stack { if d != none and d.here == true and m.kind == "film" { image("live:whatsastra").frame(round((d.w ?? 1) * k), round((d.h ?? 1) * k)) } else if d != none and (d.path ?? d.thumb ?? "") != "" { photo(m.kind == "film" ? d.thumb ?? "" : d.path ?? d.thumb).frame(round((d.w ?? 1) * k), round((d.h ?? 1) * k)) }; if d != none and d.here != true { if d.lost == true { small("No longer there").color(#ffffff) } else { ring(none, 34) } } }.fill().background(#000000) }
+        row(gap: 0) { stack { gap() }.fill().onTap { move1(-1) }; stack { gap() }.fill().onTap { move1(1) } }.fill()
+        stack { gap() }.frame(W, app.top + 100).background(gradient(#00000080, #00000000)).at(0, 0)
+        column(gap: 10, align: .fill) {
+            row(gap: 4) { let n = w.items.count; for i in 0..n { stack { row(gap: 0) { stack { gap() }.height(3).background(#ffffff).width(i < w.i ? (W - 24) / n : i == w.i ? (W - 24) / n * min(1, w.t) : 0).still(); gap() } }.height(3).round(2).clip().background(#ffffff50).fillWidth() } }
+            row(gap: 9) { stack { symbol("arrow-left", 22).color(#ffffff) }.size(34, 40).press(0.9).onTap { watch = none; film.stop() }; face(w.id, w.pic, w.name, w.tint, 38); column(gap: 0) { text(w.mine ? t("My status") : plain_(w.name), 16).weight(600).color(#ffffff).lines(1); text(fullTime(m.time), 13).color(#ffffffc0) }.fillWidth(); stack { symbol(w.held ? "play.fill" : "pause.fill", 19).color(#ffffff) }.size(40, 40).press(0.9).onTap { w.held = not w.held; if m.kind == "film" { film.toggle() } } }
+        }.padding(left: 12, right: 12, top: app.top + 6).at(0.5, 0).fillWidth()
+        column(gap: 12, align: .center) {
+            if m.kind != "text" and (m.text ?? "") != "" { text(m.text, 16).color(#ffffff).align(.center).padding(14, 8).round(12).background(#00000080).maxWidth(W - 40) }
+            if w.mine { row(gap: 10) { row(gap: 8) { symbol("eye", 19).color(#ffffff); text(t(m.views == 1 ? "Seen by one" : "Seen by {}", m.views ?? 0), 15).weight(600).color(#ffffff) }.padding(18, 11).round(22).background(#00000080).press(0.96).onTap { spawn { let r = try ask("message", [chat: "status@broadcast", id: m.id]); if r != none { form = [kind: "seen", who: r.who.filter({ it.read > 0 })] } } }; stack { symbol("trash", 20).color(#ffffff) }.size(42, 42).round(21).background(#00000080).press(0.9).onTap { if confirm("Delete this status?", "", yes: "Delete", red: true) { order("delete", [chat: "status@broadcast", ids: [m.id], all: true]) } } } }
+            else {
+                if w.reply == true { row(gap: 4) { for s in ["❤️", "😂", "😮", "😢", "🙏", "👏", "🎉"] { let e = s; stack { text(e, 29) }.size(46, 46).press(1.35).feels("medium").onTap { w.reply = false; w.held = false; order("react", [chat: "status@broadcast", id: m.id, emoji: e]); hint_(t("Sent")) } } }.enter(.up) }
+                row(gap: 8) { row { field($w.text, hint: "Reply…", bare: true, onEnter: { w.reply = false; w.held = false; replyStatus(m) }).fillWidth() }.padding(18, 0).height(48).round(24).background(app.dark ? #1f2528e6 : #ffffffe8).fillWidth(); if w.text.trim() != "" { stack { symbol("paper-plane-right.fill", 20).color(markInk()) }.size(48, 48).round(24).background(mineMark()).press(0.86).enter(.pop).onTap { w.reply = false; w.held = false; replyStatus(m) } } else { stack { symbol("smiley", 24).color(#ffffff) }.size(48, 48).round(24).background(#00000080).press(0.86).onTap { w.reply = w.reply != true; w.held = w.reply } } }.padding(10, 0).width(W)
+            }
+        }.padding(bottom: app.bottom + 10).at(0.5, 1)
+    }.fill().clip().background(#000000)
+}
+
+// A picture or a film, over the whole screen: it is pulled to the side for the next one, and down to let it go
+state aside = 0; state low_ = 0; state hand_ = ""; state bare1 = false
+func pull1(p) {
+    if p.end != true { if hand_ == "" { if max(abs(p.dx), abs(p.dy)) < 6 { return }; hand_ = p.dy > abs(p.dx) ? "y" : "x" }; if hand_ == "y" { low_ = max(0, p.dy); aside = p.dx } else { aside = p.dx }; return }
+    let h = hand_; let d = aside; let y = low_; hand_ = ""; aside = 0; low_ = 0; if h == "y" { if y > 90 { unlook() } } else if h == "x" and abs(d) > 70 { turn_(d < 0 ? 1 : -1) } }
+component large() { let s = show_; let m = s.m; let W = win.width; let H = win.height; let d = m?.media ?? s.about ?? [:]; let k = (d.w ?? 0) > 0 and (d.h ?? 0) > 0 ? min(W / d.w, H / d.h) : 0; let i = m == none ? none : s.list.findIndex({ it.id == m.id })
+    stack {
+        stack { gap() }.fill().background(#000000).opacity(1 - min(0.9, low_ / 380))
+        stack { if s.film == true { image("live:whatsastra").frame(k > 0 ? d.w * k : W, k > 0 ? d.h * k : H) } else if k > 0 { photo(s.path).frame(round(d.w * min(k, 3)), round(d.h * min(k, 3))) } else { image(s.path, fit: true).frame(W, H) } }.fill().offset(aside, low_, held: hand_ != "").scale(1 - min(0.35, low_ / 1100)).id(s.path).enter(.fade).onDrag { p in pull1(p) }.onTap { bare1 = not bare1 }
+        if not bare1 {
+            row(gap: 8) { stack { symbol("arrow-left", 22).color(#ffffff) }.size(38, 42).press(0.9).onTap { unlook() }; column(gap: 0) { text(s.name, 17).weight(600).lines(1).color(#ffffff); if m != none { text(fullTime(m.time), 13).color(#ffffffb0) } }.fillWidth(); if i != none and s.list.count > 1 { text((i + 1) + " / " + s.list.count, 13.5).digits().color(#ffffffb0) } }.padding(left: 8, right: 16, top: app.top + 4, bottom: 8).background(#00000073).at(0.5, 0).fillWidth().enter(.fade).exit(.fade)
+            column(gap: 8, align: .fill) {
+                if s.film == true { row(gap: 11) { stack { symbol(film.paused ? "play.fill" : "pause.fill", 22).color(#ffffff) }.size(40, 40).press(0.9).onTap { film.toggle() }; text(clockText(film.pos), 13).digits().color(#ffffff); slider(film.length > 0 ? film.pos / film.length : 0) { v in film.seek(v * film.length) }.fillWidth(); text(clockText(film.length), 13).digits().color(#ffffff) } }
+                else if m != none and (m.text ?? "") != "" { text(m.text, 16).color(#ffffff).lines(5).align(.center).padding(6, 4) }
+                row(spread: .between) {
+                    if m != none { bright("chat-circle", "Show in the chat") { let x = m; unlook(); panel = none; jump(x.id) }; bright(m.star ? "star.fill" : "star", "Star") { star([m], not m.star); m.star = not m.star } }
+                    bright("share-network", "Share") { try board.ask("share", [s.path]) }; bright("download-simple", "Save as…") { if m != none { keep_([m]) } else { let to = files.save(s.name + ".jpg", from: files.folder("Pictures")); if to != none { try files.copy(s.path, to) } } }
+                    if m != none { bright("arrow-bend-up-right", "Forward") { unlook(); forward([m]) } }
+                }.padding(10, 0)
+            }.padding(left: 12, right: 12, top: 8, bottom: app.bottom + 8).background(#00000073).at(0.5, 1).fillWidth().enter(.fade).exit(.fade)
+        }
+    }.fill().enter(.fade).exit(.fade)
+}
+
+// What one is about to send, over the whole screen
+component sendSheet(f) { let n = min(f.at, f.files.count - 1); let x = f.files[n]; let k = fileKind(x.path.ext); let pic = k == "image" and x.as != "file"; let W = win.width
+    stack { stack { gap() }.fill().background(.window)
+        stack { if pic { image(x.path, fit: true).fill() } else { column(gap: 10, align: .center) { if k == "video" { symbol("film-slate.fill", 64).color(.text3) } else { image(fileIcon(x.path)).size(84, 84) }; text(x.path.name, 16).weight(600).lines(2).align(.center).maxWidth(W - 70); small((files.info(x.path)?.size ?? 0).bytes()) } } }.fill().padding(top: app.top + 58, bottom: app.bottom + 150).id(x.path)
+        row(gap: 8) { stack { symbol("x", 21) }.size(42, 42).round(21).background(.card).press(0.9).onTap { form = none }; gap()
+            if f.files.some({ fileKind(it.path.ext) in ["image", "video"] }) { stack { text("HD", 14).weight(800).color(f.hd ? markInk() : .text) }.size(42, 42).round(21).background(f.hd ? mineMark() : .card).press(0.9).feels("select").tip("In high quality").onTap { f.hd = not f.hd } }
+            iconButton("dots-three-vertical.bold", tip: "More").menu { command("As documents", on: f.files.all({ it.as == "file" })) { let v = not f.files.all({ it.as == "file" }); for y in f.files { y.as = v ? "file" : "auto" } } } }.padding(left: 12, right: 8, top: app.top + 6).at(0.5, 0).fillWidth()
+        column(gap: 9, align: .fill) {
+            row(gap: 7) { scroll(across: true, bar: false) { row(gap: 7) { for i, y in f.files { let n = i; let q = y; stack { if fileKind(q.path.ext) == "image" { photo(q.path).fill() } else { image(fileIcon(q.path)).size(30, 30) }; if f.at == n and f.files.count > 1 { stack { symbol("trash.fill", 18).color(#ffffff) }.fill().background(#00000070) } }.size(50, 50).round(13).clip().background(.field).border(f.at == n ? mineMark() : .clear, 2.5).id(q.path + n).onTap { if f.at == n and f.files.count > 1 { f.files.removeAt(n); f.at = 0 } else { f.at = n } } }
+                stack { symbol("plus", 20) }.size(50, 50).round(13).background(.card).press(0.92).onTap { let l = files.pick(many: true); if l != none { for p in l { f.files.add([path: p, text: "", as: "auto"]) } } } } }.fillWidth() }.height(50)
+            row(gap: 8, align: .end) { row(gap: 2, align: .end) { let c = composer($f.text, hint: "Add a message", lines: 5, size: 17, onEnter: { sendFiles(f) }).padding(0, 13); c.fillWidth()
+                    if f.files.some({ fileKind(it.path.ext) in ["image", "video"] and it.as != "file" }) { stack { stack { text("1", 13).weight(750).color(f.once ? markInk() : .text2) }.size(25, 25).round(13).background(f.once ? mineMark() : .clear).border(f.once ? mineMark() : .text2, 1.6) }.size(42, 48).press(0.88).feels("select").tip("To be seen once").onTap { f.once = f.once != true; if f.once { hint_(t("It can be opened once only")) } } } }.padding(left: 17, right: 4).round(24).background(.card).fillWidth()
+                stack { symbol("paper-plane-right.fill", 21).color(markInk()) }.size(48, 48).round(24).background(mineMark()).press(0.86).feels("medium").onTap { sendFiles(f) } }
+            if talk != none { row(gap: 6) { symbol("user.fill", 13).color(.text3); text(plain_(talk.row.name), 13.5).color(.text2).lines(1).fillWidth() }.padding(6, 0) }
+        }.padding(left: 10, right: 10, bottom: app.bottom + 8).at(0.5, 1).fillWidth()
+    }.fill().enter(.up).exit(.down) }
+component statusSheet(f) { let W = win.width; let words1 = f.path == ""
+    stack { stack { gap() }.fill().background(words1 ? f.colour : #000000)
+        if words1 { stack { composer($f.text, hint: "Write a status", lines: 9, size: 30).focus().color(#ffffff).align(.center) }.padding(26, 0).fill().padding(bottom: 90) }
+        else { stack { if fileKind(f.path.ext) == "image" { image(f.path, fit: true).fill() } else { column(gap: 10, align: .center) { symbol("film-slate.fill", 64).color(#ffffff90); text(f.path.name, 15).color(#ffffff).lines(1).maxWidth(W - 70) } } }.fill().padding(top: app.top, bottom: app.bottom + 90) }
+        row(gap: 8) { bright("x", "Close") { form = none }; gap(); if words1 { bright("palette", "Colour") { let i = INKS.findIndex({ it == f.colour }) ?? 0; f.colour = INKS[(i + 1) % INKS.count] } } }.padding(14, 0).at(0.5, 0).offset(0, app.top + 8).fillWidth()
+        column(gap: 10, align: .fill) {
+            if not words1 { composer($f.text, hint: "Add a message", lines: 4, size: 17).padding(17, 13).round(24).background(.card) }
+            row(gap: 8) { row(gap: 7) { symbol("lock-simple.fill", 14).color(#ffffff); text("As your privacy says", 14).color(#ffffff).lines(1) }.padding(14, 9).round(19).background(#00000060).press(0.96).onTap { form = none; toMe("privacy") }; gap()
+                stack { symbol("paper-plane-right.fill", 21).color(markInk()) }.size(52, 52).round(26).background(mineMark()).opacity(words1 and f.text.trim() == "" ? 0.4 : 1).press(0.86).feels("medium").onTap { if words1 and f.text.trim() == "" { return }; let g = f; form = none; try { ask("status", g.path != "" ? [path: g.path, text: g.text.trim()] : [text: g.text.trim(), colour: hex_(g.colour)]); oldStatus = true; hint_(t("It is in your status")) } catch e { oops(e) } } }
+        }.padding(left: 12, right: 12, bottom: app.bottom + 10).at(0.5, 1).fillWidth()
+    }.fill().enter(.up).exit(.down) }
+
+/// Where this phone is, as a place to send. It is asked only when one presses for it.
+func here_(f) { f.busy = true; f.wrong = ""; for i in 0..24 { let r = try board.ask("where", [on: true]) ?? none; if r == none or r.no == "may" or r.no == "off" { if i > 3 or r == none { f.wrong = t(r?.no == "off" ? "Turn on the location in the settings." : "WhatsApp may not see where you are."); break } } else if r.lat != none { f.lat = r.lat; f.lon = r.lon; f.name = t("My position"); f.text = ""; f.acc = round(r.acc ?? 0); if (r.acc ?? 999) < 40 or i > 12 { break } }; sleep(0.5) }; try board.ask("where", [on: false]); f.busy = false }
+component hereRow(f) { let on = f.name == t("My position") and f.lat != none; row(gap: 13) { stack { symbol("crosshair.bold", 20).color(on ? markInk() : paleInk()) }.size(44, 44).round(14).background(on ? mineMark() : pale()); column(gap: 1) { text("Send my position", 16).weight(600); text((f.wrong ?? "") != "" ? f.wrong : on ? t("Exact to {} metres", f.acc) : t("As it is now"), 13.5).color((f.wrong ?? "") != "" ? .red : .text2) }.fillWidth() }.padding(4, 4).press(0.98).onTap { if not f.busy { spawn { here_(f) } } } }
