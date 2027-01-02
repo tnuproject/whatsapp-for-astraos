@@ -1,7 +1,7 @@
 {
   "id": "whatsastra",
   "name": "WhatsApp (for astraOS)",
-  "version": "1.4",
+  "version": "1.5",
   "author": "astraOS",
   "about": "Your WhatsApp chats on astraOS: messages, groups, channels, status and files. Unofficial app, not affiliated with WhatsApp LLC or Meta. Made with whatsmeow by Tulir Asokan and libsignal by Signal.",
   "icon": "icon.png",
@@ -9,5 +9,6 @@
   "words": ["whatsapp", "whatsastra", "chat", "messages", "messaggi", "groups", "gruppi", "wa"],
   "opens": ["whatsapp"],
   "allow": ["programs", "network", "files", "microphone"],
-  "system": "27.1"
+  "system": "27.1",
+  "links": ["wa.me", "chat.whatsapp.com", "whatsapp.com/channel", "api.whatsapp.com/send"]
 }

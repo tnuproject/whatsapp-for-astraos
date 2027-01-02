@@ -33,10 +33,12 @@ on start {
     begin_()
 }
 on reopen { open("main") }
-on open(l) { for f in l { if f.starts("whatsapp:") or f.has("wa.me/") or f.has("whatsapp.com/") { address(f) } else if f == "new" { fresh_() } else if files.exists(f) { form = [kind: "forward", files: [f], to: [], find: "", list: [], text: ""]; spawn { loadTo() } } } }
+on open(l) { for f in l { if f.starts("whatsapp:") or f.has("wa.me/") or f.has("whatsapp.com/") { if inside() and net.state == "online" { address(f) } else { later_ = f } } else if f == "new" { fresh_() } else if files.exists(f) { form = [kind: "forward", files: [f], to: [], find: "", list: [], text: ""]; spawn { loadTo() } } } }
 on quit { if voice_.engine != none { voice_.close() }; if film.engine != none { film.close() }; if engine != none { engine.end() } }
 
+var later_ = none       // an address that came before we were connected
 every 0.25 {
+    if later_ != none and inside() and net.state == "online" { let u = later_; later_ = none; address(u) }
     let on = win.active == true
     if on != front { front = on; front_() }
     if stale { stale = false; loadChats() }
@@ -100,6 +102,6 @@ func address(u) {
     let v = u.after("?")
     let get = { k in let p = v.split("&").find({ it.starts(k + "=") }); p == none ? "" : p.after("=").replace("+", " ").unurl() }
     if u.has("chat.whatsapp.com/") { join_(u) } else if u.has("/channel/") { spawn { try { let c = ask("findchannel", [link: u]); form = [kind: "channel", row: c] } catch e { oops(e) } } }
-    else { let n = u.has("phone=") ? get("phone") : u.after("wa.me/").before("?").before("/"); if n.trim() != "" { spawn { try { let p = ask("number", [phone: n]); home_("chats"); go(p.id); if u.has("text=") { words = get("text") } } catch e { oops(e) } } } }
+    else { let n = (u.has("phone=") ? get("phone") : u.has("wa.me/") ? u.after("wa.me/").before("?").before("/") : "").replace("+", ""); if n.trim() != "" { spawn { try { let p = ask("number", [phone: n]); home_("chats"); go(p.id); if u.has("text=") { words = get("text") } } catch e { oops(e) } } } }
 }
 func link_(u) { if u.starts("wa:") { person(u.after("wa:")) } else if u.has("wa.me/") or u.has("chat.whatsapp.com/") or u.has("whatsapp.com/channel/") { address(u) } else { board.ask("url", u) } }

@@ -53,6 +53,11 @@ packs `app/` with the engines for Linux from `app/bin` (x86_64 and 64-bit ARM) a
 Android in `app/phone/bin/android-aarch64` (the same workflow builds them). The words are
 English in the source; `app/lang` has them in Italian, French, German, Spanish and Portuguese.
 
+## Links
+
+Addresses of `wa.me`, `chat.whatsapp.com` and channels of `whatsapp.com` that are tapped in another app open here, at the right place; links to other services open in
+their app, when one is installed.
+
 ## Licences
 
 The engine is under the GNU GPL, version 3 or later (`engine/LICENSE`), because it uses
